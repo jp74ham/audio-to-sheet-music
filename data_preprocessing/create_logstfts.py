@@ -5,7 +5,10 @@ import sys
 
 import numpy as np
 
-from logstft_numpy import N_OCTAVES, BINS_PER_OCTAVE, wav_to_logstft
+if __package__:
+    from .logstft_numpy import N_OCTAVES, BINS_PER_OCTAVE, wav_to_logstft
+else:
+    from logstft_numpy import N_OCTAVES, BINS_PER_OCTAVE, wav_to_logstft
 
 
 def find_wavs(root: Path):
@@ -13,6 +16,9 @@ def find_wavs(root: Path):
         raise error
 
     for directory, _, filenames in os.walk(root, onerror=raise_walk_error):
+        name = Path(directory).name.lower()
+        if name not in ("wav", "wavs") and not name.endswith("_wavs"):
+            continue
         for filename in sorted(filenames):
             if Path(filename).suffix.lower() == ".wav":
                 yield Path(directory) / filename
@@ -50,8 +56,8 @@ def main() -> int:
         "dataset_root",
         nargs="?",
         type=Path,
-        default=Path(__file__).resolve().parent / "Dataset",
-        help="directory to scan recursively (default: Dataset next to this script)",
+        default=Path(__file__).resolve().parent.parent / "Dataset",
+        help="directory to scan recursively (default: Dataset in the project root)",
     )
     parser.add_argument(
         "--skip-existing",
