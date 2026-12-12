@@ -126,7 +126,7 @@ class SwiftProjection(nn.Module):
 if __name__ == "__main__":
     import sys
     from audio_branch import AudioBranch
-    from logstft_numpy import wav_to_logstft     
+    from data_preprocessing.logstft_numpy import wav_to_logstft
 
     wav = sys.argv[1]
     sw = torch.from_numpy(cached_swift_features(wav)).unsqueeze(0)
