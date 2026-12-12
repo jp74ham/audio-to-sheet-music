@@ -10,9 +10,9 @@ TWO ENGINES
 verovio  (recommended): real engraving. Verovio is an open-source score
          renderer that reads MusicXML and draws proper notation as SVG; this
          script turns the SVG pages into a PDF.
-         Install: pip install verovio cairosvg pypdf
-         (cairosvg + pypdf are only for SVG -> PDF; without them the script
-         tries the `rsvg-convert` command instead.)
+         Install: pip install verovio lxml
+         Verovio's SVG pages are printed to PDF with headless Microsoft Edge
+         or Google Chrome (already on most computers; found automatically).
 builtin  (fallback, needs only lxml + matplotlib): a simple drawing of the
          notes on staves. Good enough to CHECK pitches, rhythms, rests and
          barlines in monophonic files; it is not publication-quality
@@ -55,8 +55,69 @@ def read_musicxml_bytes(path):
 # ---------------------------------------------------------------------------
 
 
+def _find_browser():
+    """Edge/Chrome/Chromium: used headless to print the SVG pages to PDF.
+    Browsers draw Verovio's SVG exactly; Windows always has Edge."""
+    for name in ("msedge", "google-chrome", "chrome", "chromium", "chromium-browser"):
+        p = shutil.which(name)
+        if p:
+            return p
+    candidates = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return None
+
+
+def _svgs_to_pdf_browser(svgs, out_pdf, browser):
+    out_pdf = Path(out_pdf).resolve()
+    with tempfile.TemporaryDirectory() as tmp:
+        pages = "\n".join(f'<div class="pg">{svg}</div>' for svg in svgs)
+        html = ("<!doctype html><meta charset='utf-8'><style>"
+                "@page{size:A4;margin:0} html,body{margin:0;padding:0}"
+                ".pg{width:210mm;height:297mm;overflow:hidden;page-break-after:always}"
+                ".pg>svg{width:210mm;height:297mm;display:block}"
+                "</style><body>" + pages + "</body>")
+        html_path = Path(tmp) / "score.html"
+        html_path.write_text(html, encoding="utf-8")
+        cmd = [browser, "--headless", "--disable-gpu", "--no-pdf-header-footer",
+               "--print-to-pdf-no-header",
+               f"--user-data-dir={Path(tmp) / 'profile'}",   # avoids clashing with an open browser
+               f"--print-to-pdf={out_pdf}", html_path.as_uri()]
+        if out_pdf.exists():
+            out_pdf.unlink()
+        subprocess.run(cmd, check=True, timeout=120,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not out_pdf.exists():
+        raise RuntimeError("the browser did not produce a PDF")
+
+
 def _svgs_to_pdf(svgs, out_pdf):
     """Turn a list of SVG strings (one per page) into one PDF."""
+    # Option A: headless Edge/Chrome. Needs no pip packages.
+    browser = _find_browser()
+    if browser:
+        _svgs_to_pdf_browser(svgs, out_pdf, browser)
+        return
+    # Option B: the rsvg-convert command (common on Linux/macOS).
+    rsvg = shutil.which("rsvg-convert")
+    if rsvg:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = []
+            for i, svg in enumerate(svgs):
+                p = os.path.join(tmp, f"p{i:03d}.svg")
+                Path(p).write_text(svg, encoding="utf-8")
+                files.append(p)
+            subprocess.run([rsvg, "-f", "pdf", "-o", str(out_pdf), *files], check=True)
+        return
+    # Option C: cairosvg (needs the Cairo C library; often missing on Windows).
     try:
         import cairosvg
         from pypdf import PdfWriter, PdfReader
@@ -68,19 +129,9 @@ def _svgs_to_pdf(svgs, out_pdf):
         with open(out_pdf, "wb") as f:
             writer.write(f)
         return
-    except ImportError:
-        pass
-    rsvg = shutil.which("rsvg-convert")
-    if not rsvg:
-        raise RuntimeError("need cairosvg + pypdf (pip install cairosvg pypdf) "
-                           "or the rsvg-convert command to write the PDF")
-    with tempfile.TemporaryDirectory() as tmp:
-        files = []
-        for i, svg in enumerate(svgs):
-            p = os.path.join(tmp, f"p{i:03d}.svg")
-            Path(p).write_text(svg, encoding="utf-8")
-            files.append(p)
-        subprocess.run([rsvg, "-f", "pdf", "-o", str(out_pdf), *files], check=True)
+    except (ImportError, OSError):
+        raise RuntimeError("no way to turn Verovio's SVG into a PDF: install "
+                           "Microsoft Edge or Google Chrome")
 
 
 def render_verovio(src, out_pdf):
