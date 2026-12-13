@@ -1,3 +1,5 @@
 Dataset/
+.note-events/
+.note-events-*/
 __pycache__/
 *.pyc

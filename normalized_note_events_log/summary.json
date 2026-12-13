@@ -1,0 +1,35 @@
+{
+  "singing": {
+    "scores": 11623,
+    "written_note_heads": 332123,
+    "grace_notes": 0,
+    "ornamented_notes": 0,
+    "tie_chains": 97269,
+    "tied_notes_merged": 229073,
+    "unmatched_tie_notes": 0,
+    "missing_beats": 90763,
+    "sounding_note_events": 200319
+  },
+  "violin": {
+    "scores": 20,
+    "written_note_heads": 3601,
+    "grace_notes": 47,
+    "ornamented_notes": 14,
+    "tie_chains": 155,
+    "tied_notes_merged": 312,
+    "unmatched_tie_notes": 0,
+    "missing_beats": 0,
+    "sounding_note_events": 3397
+  },
+  "wind": {
+    "scores": 119,
+    "written_note_heads": 5654,
+    "grace_notes": 0,
+    "ornamented_notes": 0,
+    "tie_chains": 48,
+    "tied_notes_merged": 96,
+    "unmatched_tie_notes": 0,
+    "missing_beats": 0,
+    "sounding_note_events": 5606
+  }
+}

@@ -51,9 +51,9 @@ def adjust_dataset(root: Path) -> int:
     wind = root / "wind"
     metadata = wind / "metadata_tracks_with_comments.csv"
     manifest = root / "splits.csv"
-    adjusted_dir = wind / "musicxml_adjusted"
-    if adjusted_dir.exists():
-        raise FileExistsError(f"Adjusted-score directory already exists: {adjusted_dir}")
+    original_dir = wind / "musicxml_original"
+    if original_dir.exists():
+        raise FileExistsError(f"Original-score directory already exists: {original_dir}")
 
     with metadata.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
@@ -76,7 +76,7 @@ def adjust_dataset(root: Path) -> int:
         if row["dataset"] == "wind":
             by_wav.setdefault(Path(row["wav"]), []).append(row)
 
-    changes: list[tuple[Path, bytes, bytes]] = []
+    changes: list[tuple[Path, Path, bytes]] = []
     seen = set()
     for row in metadata_rows:
         song_id, audio_name, comment = row["song_id"], row["path_audio"], row["comments"]
@@ -92,28 +92,34 @@ def adjust_dataset(root: Path) -> int:
         seen.add(stem)
         wav = Path("wind") / "wav" / f"{stem}.wav"
         score = Path("wind") / "musicxml" / f"{stem}.musicxml"
+        adjusted_score = Path("wind") / "musicxml" / f"{stem}_adjusted.musicxml"
         matches = by_wav.get(wav, [])
         if len(matches) != 1 or Path(matches[0]["musicxml"]) != score:
-            raise ValueError(f"Expected exactly one matching manifest row for {wav} and {score}")
+            raise ValueError(f"Expected exactly one matching manifest row for {wav}")
         if not (root / wav).is_file():
             raise FileNotFoundError(f"Missing recording: {root / wav}")
+        if (root / adjusted_score).exists():
+            raise FileExistsError(f"Adjusted score already exists: {root / adjusted_score}")
         original = (root / score).read_bytes()
-        changes.append((root / score, original, adjust_score(original, ADJUSTMENTS[comment], root / score)))
-        matches[0]["musicxml"] = str(Path("wind") / "musicxml_adjusted" / score.name)
+        adjusted = adjust_score(original, ADJUSTMENTS[comment], root / score)
+        changes.append((root / score, root / adjusted_score, adjusted))
+        matches[0]["musicxml"] = str(adjusted_score)
 
     with tempfile.TemporaryDirectory(prefix=".octave-adjust-", dir=wind) as temporary:
         staging = Path(temporary)
-        for score, _, adjusted in changes:
-            (staging / score.name).write_bytes(adjusted)
+        for _, adjusted_score, adjusted in changes:
+            (staging / adjusted_score.name).write_bytes(adjusted)
         staged_manifest = staging / "splits.csv"
         with staged_manifest.open("w", encoding="utf-8", newline="") as file:
             writer = csv.DictWriter(file, fieldnames=fields)
             writer.writeheader()
             writer.writerows(rows)
 
-        adjusted_dir.mkdir()
+        original_dir.mkdir()
         for score, _, _ in changes:
-            os.replace(staging / score.name, adjusted_dir / score.name)
+            os.rename(score, original_dir / score.name)
+        for _, adjusted_score, _ in changes:
+            os.rename(staging / adjusted_score.name, adjusted_score)
         os.replace(staged_manifest, manifest)
     return len(changes)
 
@@ -127,8 +133,8 @@ def main() -> int:
     except (OSError, ValueError, UnicodeError, ET.ParseError, csv.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
-    print(f"Created {count} adjusted scores in {args.dataset_root / 'wind' / 'musicxml_adjusted'}.")
-    print("The original scores and metadata CSV are unchanged.")
+    print(f"Created {count} adjusted scores in {args.dataset_root / 'wind' / 'musicxml'}.")
+    print(f"Original scores are preserved in {args.dataset_root / 'wind' / 'musicxml_original'}.")
     return 0
 
 

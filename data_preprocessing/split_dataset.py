@@ -76,7 +76,7 @@ def collect_recordings(root: Path) -> list[Recording]:
             raise ValueError(f"Missing required columns in {metadata}")
         metadata_rows = list(reader)
     wind_songs = {row["song_id"] for row in metadata_rows}
-    adjusted_dir = wind / "musicxml_adjusted"
+    original_dir = wind / "musicxml_original"
     adjusted_stems = {
         f"{row['song_id']}_{Path(row['path_audio']).stem}"
         for row in metadata_rows
@@ -89,10 +89,12 @@ def collect_recordings(root: Path) -> list[Recording]:
         if "_" not in song_id:
             raise ValueError(f"Cannot identify wind song title: {song_id}")
         title = song_id.split("_", 1)[1]
-        score_dir = adjusted_dir if adjusted_dir.exists() and wav.stem in adjusted_stems else wind / "musicxml"
+        score = wind / "musicxml" / f"{wav.stem}.musicxml"
+        if wav.stem in adjusted_stems and original_dir.exists():
+            score = wind / "musicxml" / f"{wav.stem}_adjusted.musicxml"
         recordings.append(Recording(
             "wind", title_key(title), wav, wind / "wav_logstft" / f"{wav.stem}.npy",
-            score_dir / f"{wav.stem}.musicxml", metadata,
+            score, metadata,
         ))
 
     errors = []
