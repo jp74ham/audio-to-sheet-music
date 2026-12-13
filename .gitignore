@@ -14,3 +14,7 @@ hf_test.py
 download_singing_csvs.py
 download_eng_modified.py
 download_logstft_swift.py
+test_*
+.ground-truth-source-path-backup-*
+.split-backup-*
+.vscode/

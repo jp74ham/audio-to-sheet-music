@@ -137,6 +137,16 @@ def assign_splits(recordings: list[Recording], seed: int) -> dict[str, str]:
     return assignments
 
 
+def holdout_english(recordings: list[Recording], assignments: dict[str, str]) -> dict[str, str]:
+    pieces = {
+        record.piece_id for record in recordings
+        if record.dataset == "singing" and record.wav.parent.parent.name.casefold() == "english"
+    }
+    if not pieces:
+        raise ValueError("No English singing pieces found for the test holdout")
+    return {piece: "test" if piece in pieces else split for piece, split in assignments.items()}
+
+
 def write_manifest(root: Path, output: Path, recordings: list[Recording], assignments: dict[str, str]) -> None:
     fields = ("split", "dataset", "piece_id", "wav", "logstft", "musicxml", "metadata")
     with output.open("x", encoding="utf-8", newline="") as file:
@@ -159,12 +169,16 @@ def main() -> int:
     parser.add_argument("dataset_root", nargs="?", type=Path, default=Path(__file__).resolve().parent.parent / "Dataset")
     parser.add_argument("--output", type=Path, help="output CSV path (default: Dataset/splits.csv)")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--english-test", action="store_true",
+                        help="move English singing pieces and all recordings of those pieces to test")
     args = parser.parse_args()
     root = args.dataset_root.resolve()
     output = args.output if args.output is not None else root / "splits.csv"
     try:
         recordings = collect_recordings(root)
         assignments = assign_splits(recordings, args.seed)
+        if args.english_test:
+            assignments = holdout_english(recordings, assignments)
         write_manifest(root, output, recordings, assignments)
     except (OSError, ValueError, csv.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
