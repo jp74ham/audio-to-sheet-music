@@ -8,9 +8,28 @@
       -> SwiftProjection (1D CNN) <- the only trainable part
       -> (B, T, out_dim)          the "Swift feature sequence"
 
+USING THIS FILE FROM THE COMMAND LINE
+-------------------------------------
+    python swift_branch.py [dataset_root] [--skip-existing]
+        Generates the (T, 10) arrays for every .wav, exactly like
+        create_logstfts.py does for LogSTFTs. Each array is saved next to its
+        wav folder:
+            .../wav/clip.wav
+            .../wav_logstft/clip.npy     (made by create_logstfts.py)
+            .../wav_swift/clip.npy       (made here)
+        If the clip's LogSTFT already exists, the frame counts are compared and
+        any mismatch is reported instead of being saved.
+
+    python swift_branch.py --check path/to/clip.wav
+        Runs both branches on one file and prints the shapes.
+
 Requirements: pip install swift-f0 librosa numpy torch
 """
+import argparse
 import os
+import sys
+from pathlib import Path
+
 import numpy as np
 import librosa
 import torch
@@ -89,17 +108,114 @@ def extract_swift_features(path):
     return feats.astype(np.float32)                      # (T, 10)
 
 
-def cached_swift_features(wav_path, cache_dir="cache_swift"):
-    """Run SwiftF0 once per file and reuse the saved result every epoch."""
-    os.makedirs(cache_dir, exist_ok=True)
-    name = os.path.splitext(os.path.basename(wav_path))[0] + ".npy"
-    out = os.path.join(cache_dir, name)
-    if os.path.exists(out):
-        return np.load(out)
+# ---------------------------------------------------------------------------
+# Saving / loading the (T, 10) arrays. Same folder convention as
+# create_logstfts.py, so clips with the same file name in different folders
+# can never overwrite each other.
+# ---------------------------------------------------------------------------
+
+def find_wavs(root):
+    """Yield every .wav inside a folder named wav, wavs or *_wavs."""
+    def raise_walk_error(error):
+        raise error
+
+    for directory, _, filenames in os.walk(root, onerror=raise_walk_error):
+        name = Path(directory).name.lower()
+        if name not in ("wav", "wavs") and not name.endswith("_wavs"):
+            continue
+        for filename in sorted(filenames):
+            if Path(filename).suffix.lower() == ".wav":
+                yield Path(directory) / filename
+
+
+def swift_path(wav):
+    wav = Path(wav)
+    return wav.parent.parent / f"{wav.parent.name}_swift" / f"{wav.stem}.npy"
+
+
+def logstft_path(wav):
+    wav = Path(wav)
+    return wav.parent.parent / f"{wav.parent.name}_logstft" / f"{wav.stem}.npy"
+
+
+def save_swift_features(wav, feats):
+    """Write atomically, so a crash never leaves a half-written .npy behind."""
+    out = swift_path(wav)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + ".tmp")
+    try:
+        with tmp.open("wb") as f:
+            np.save(f, feats, allow_pickle=False)
+        os.replace(tmp, out)
+    except BaseException:
+        if tmp.exists():
+            tmp.unlink()
+        raise
+
+
+def cached_swift_features(wav_path):
+    """Load the saved (T, 10) array for this wav; compute and save it if missing."""
+    out = swift_path(wav_path)
+    if out.exists():
+        return np.load(out, allow_pickle=False)
     feats = extract_swift_features(wav_path)
-    np.save(out, feats)
+    save_swift_features(wav_path, feats)
     return feats
 
+
+def process_file(wav, skip_existing=False):
+    """Create one clip's Swift array. Returns True if created, False if skipped."""
+    out = swift_path(wav)
+    if out.exists():
+        if not skip_existing:
+            raise FileExistsError(f"Output already exists: {out}")
+        arr = np.load(out, mmap_mode="r", allow_pickle=False)
+        if arr.dtype != np.float32 or arr.ndim != 2 or arr.shape[1] != N_SWIFT_FEATS:
+            raise ValueError(f"Existing output has an invalid shape or dtype: {out}")
+        return False
+
+    feats = extract_swift_features(wav)
+
+    ref = logstft_path(wav)                      # frame-count sanity check
+    if ref.exists():
+        n_ref = np.load(ref, mmap_mode="r", allow_pickle=False).shape[0]
+        if n_ref != feats.shape[0]:
+            raise ValueError(f"frame mismatch: LogSTFT has {n_ref} frames, "
+                             f"Swift features have {feats.shape[0]}")
+    save_swift_features(wav, feats)
+    return True
+
+
+def create_all(dataset_root, skip_existing=False):
+    done = skipped = 0
+    failed = []
+    for wav in find_wavs(dataset_root):
+        try:
+            created = process_file(wav, skip_existing=skip_existing)
+        except Exception as error:               # keep going; report at the end
+            print(f"FAILED {wav}: {error}", file=sys.stderr, flush=True)
+            failed.append((wav, str(error)))
+            continue
+        done += int(created)
+        skipped += int(not created)
+        if (done + skipped) % 100 == 0:
+            print(f"Processed {done}, skipped {skipped}", flush=True)
+
+    if done + skipped + len(failed) == 0:
+        print(f"Error: no WAV files found in {dataset_root}", file=sys.stderr)
+        return 1
+    print(f"Done: processed {done}, skipped {skipped}, failed {len(failed)}", flush=True)
+    if failed:
+        log = Path("swift_failed.txt")
+        log.write_text("\n".join(f"{w}\t{e}" for w, e in failed), encoding="utf-8")
+        print(f"Failures listed in {log.resolve()}", file=sys.stderr)
+        return 1
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# The trainable part
+# ---------------------------------------------------------------------------
 
 class SwiftProjection(nn.Module):
     """(B, T, 10) -> (B, T, out_dim). 1D CNN over time; T is unchanged."""
@@ -123,17 +239,42 @@ class SwiftProjection(nn.Module):
         return self.net(x.transpose(1, 2)).transpose(1, 2)
 
 
-if __name__ == "__main__":
-    import sys
+def check_one(wav):
+    """Run both branches on one wav and print shapes (a quick smoke test)."""
     from audio_branch import AudioBranch
-    from data_preprocessing.logstft_numpy import wav_to_logstft
+    try:
+        from data_preprocessing.logstft_numpy import wav_to_logstft
+    except ImportError:
+        from logstft_numpy import wav_to_logstft
 
-    wav = sys.argv[1]
     sw = torch.from_numpy(cached_swift_features(wav)).unsqueeze(0)
     au = torch.from_numpy(wav_to_logstft(wav)).unsqueeze(0)
-    print("logstft:", au.shape, " swift feats:", sw.shape)   # same T
+    print("logstft:", tuple(au.shape), " swift feats:", tuple(sw.shape))  # same T
 
     a = AudioBranch()(au)
     s = SwiftProjection()(sw)
-    print("audio seq:", a.shape, " swift seq:", s.shape)
-    print("concat:", torch.cat([a, s], dim=-1).shape)
+    print("audio seq:", tuple(a.shape), " swift seq:", tuple(s.shape))
+    print("concat:", tuple(torch.cat([a, s], dim=-1).shape))
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Generate Swift feature arrays for dataset WAV files.")
+    ap.add_argument("dataset_root", nargs="?", type=Path,
+                    default=Path(__file__).resolve().parent.parent / "Dataset",
+                    help="directory to scan recursively (default: Dataset in the project root)")
+    ap.add_argument("--skip-existing", action="store_true",
+                    help="reuse existing arrays after checking their shape and dtype")
+    ap.add_argument("--check", metavar="WAV",
+                    help="run both branches on one wav and print shapes, then exit")
+    args = ap.parse_args()
+
+    if args.check:
+        check_one(args.check)
+        return 0
+    if not args.dataset_root.is_dir():
+        ap.error(f"Dataset directory not found: {args.dataset_root}")
+    return create_all(args.dataset_root, args.skip_existing)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
