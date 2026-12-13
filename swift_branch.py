@@ -24,6 +24,8 @@ USING THIS FILE FROM THE COMMAND LINE
         Runs both branches on one file and prints the shapes.
 
 Requirements: pip install swift-f0 librosa numpy torch
+Written for swift-f0 0.3.0 (SwiftF0.detect, PitchResult.confidence, Note.pitch_hz);
+it also falls back to the older 0.1.x names where they differ.
 """
 import argparse
 import os
@@ -49,14 +51,35 @@ FEATURE_NAMES = [
 ]
 N_SWIFT_FEATS = len(FEATURE_NAMES)   # 10
 
+# swift-f0 0.3.0 has no voicing flag: a frame counts as voiced when its
+# confidence is at least this (the library's own default).
+VOICING_THRESHOLD = 0.5
+
 _detector = None
 
 
 def _get_detector():
     global _detector
     if _detector is None:           # load the ONNX model once, reuse it
-        _detector = SwiftF0(confidence_threshold=0.9)
+        _detector = SwiftF0()
     return _detector
+
+
+def _detect(y):
+    """Run SwiftF0 on a mono array at SR. 0.3.0 calls it detect(); 0.1.x
+    called it detect_from_array()."""
+    det = _get_detector()
+    fn = getattr(det, "detect", None) or det.detect_from_array
+    return fn(y, SR)
+
+
+def _note_midi(nt):
+    """Rounded MIDI number of a note. 0.3.0 notes carry pitch_hz; 0.1.x notes
+    carried pitch_median / pitch_midi."""
+    hz = getattr(nt, "pitch_hz", None) or getattr(nt, "pitch_median", None)
+    if hz:
+        return int(round(69.0 + 12.0 * np.log2(hz / 440.0)))
+    return int(nt.pitch_midi)
 
 
 def extract_swift_features(path):
@@ -65,15 +88,15 @@ def extract_swift_features(path):
     T = 1 + len(y) // HOP                       # same as librosa.stft frames
     grid = np.arange(T) * FRAME_DT              # LogSTFT frame centres (s)
 
-    res = _get_detector().detect_from_array(y, SR)
+    res = _detect(y)
 
     # --- frame-level: nearest SwiftF0 frame for each LogSTFT frame ---------
     n = len(res.timestamps)
     idx = np.round(np.interp(grid, res.timestamps, np.arange(n))).astype(int)
     idx = np.clip(idx, 0, n - 1)
 
-    voiced = res.voicing[idx].astype(np.float32)
     conf = res.confidence[idx].astype(np.float32)
+    voiced = (conf >= VOICING_THRESHOLD).astype(np.float32)
     hz = np.maximum(res.pitch_hz[idx], 1e-6)
     midi_f = 69.0 + 12.0 * np.log2(hz / 440.0)          # fractional MIDI
     midi_f = np.where(voiced > 0, midi_f, 0.0)          # 0 when unvoiced
@@ -85,8 +108,7 @@ def extract_swift_features(path):
     loud = np.clip((db + 80.0) / 80.0, 0.0, 1.0)        # fixed scale -> [0, 1]
 
     # --- note-level: paint each note's info onto the frames it covers ------
-    notes = segment_notes(res, split_semitone_threshold=0.8,
-                          min_note_duration=0.05)
+    notes = segment_notes(res)                  # library defaults
     note_pitch = np.zeros(T, np.float32)
     in_note = np.zeros(T, np.float32)
     onset = np.zeros(T, np.float32)
@@ -95,7 +117,7 @@ def extract_swift_features(path):
     for nt in notes:
         a = min(int(round(nt.start / FRAME_DT)), T - 1)
         b = min(max(int(round(nt.end / FRAME_DT)), a + 1), T)
-        note_pitch[a:b] = nt.pitch_midi / 127.0
+        note_pitch[a:b] = _note_midi(nt) / 127.0
         in_note[a:b] = 1.0
         onset[a] = 1.0
         offset[b - 1] = 1.0
