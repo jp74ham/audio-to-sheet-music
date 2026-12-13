@@ -1,4 +1,6 @@
 Dataset/
+.note-events/
+.note-events-*/
 __pycache__/
 *.pyc
 dataset_musicxml/
