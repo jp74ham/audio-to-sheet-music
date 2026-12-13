@@ -24,10 +24,11 @@ from music21 import chord, converter, exceptions21, expressions, note, stream
 
 
 EVENT_FIELDS = (
-    "dataset", "source_score", "piece_id", "part", "pitch_midi",
+    "dataset", "source_score", "piece_id", "part", "event_type", "pitch_midi",
+    "step", "alter", "octave", "time_signature", "key_signature", "clef",
     "onset_beats", "dur_beats", "onset_beats_exact", "dur_beats_exact",
     "start_measure", "start_beat",
-    "n_merged", "flags",
+    "n_merged", "written_tie_segments", "flags",
 )
 COUNT_FIELDS = (
     "scores", "written_note_heads", "grace_notes", "ornamented_notes",
@@ -54,6 +55,12 @@ class Segment:
     measure: str
     beat: float | None
     tie_type: str | None
+    step: str
+    alter: str
+    octave: str
+    time_signature: str
+    key_signature: str
+    clef: str
     flags: set[str] = field(default_factory=set)
 
 
@@ -62,6 +69,25 @@ class SourceTiming:
     onset: Fraction
     duration: Fraction
     is_grace: bool
+    is_rest: bool
+    step: str
+    alter: str
+    octave: str
+    time_signature: str
+    key_signature: str
+    clef: str
+
+
+def notation_attribute(element: ET.Element) -> str:
+    if element.tag == "time":
+        if element.find("senza-misura") is not None:
+            return "unmetered"
+        beats = [child.text for child in element.findall("beats")]
+        types = [child.text for child in element.findall("beat-type")]
+        if not beats or len(beats) != len(types) or any(not value for value in beats + types):
+            raise ValueError("Unsupported MusicXML time signature")
+        return "+".join(f"{n}/{d}" for n, d in zip(beats, types))
+    return json.dumps([[child.tag, child.text or ""] for child in element], ensure_ascii=False)
 
 
 def parse_exact_score(path: Path) -> tuple[stream.Score, list[list[Fraction]], dict[str, SourceTiming]]:
@@ -75,17 +101,24 @@ def parse_exact_score(path: Path) -> tuple[stream.Score, list[list[Fraction]], d
     for xml_part in root.findall("part"):
         divisions: Fraction | None = None
         part_lengths: list[Fraction] = []
+        notation: dict[str, dict[str, str]] = {"time": {}, "key": {}, "clef": {}}
         for xml_measure in xml_part.findall("measure"):
             cursor = Fraction()
             maximum = Fraction()
             previous_onset = Fraction()
-            for element in xml_measure:
+            measure_items: list[tuple[Fraction, int, int, str, str, str]] = []
+            raw_timings: dict[str, tuple[Fraction, Fraction, bool, bool, str, str, str, str]] = {}
+            for order, element in enumerate(xml_measure):
                 if element.tag == "attributes":
                     text = element.findtext("divisions")
                     if text is not None:
                         divisions = Fraction(text)
                         if divisions <= 0:
                             raise ValueError(f"Invalid MusicXML divisions in {path}")
+                    for child in element:
+                        if child.tag in notation:
+                            staff = child.get("number", "1" if child.tag == "clef" else "*")
+                            measure_items.append((cursor, 0, order, child.tag, staff, notation_attribute(child)))
                 elif element.tag in ("note", "backup", "forward"):
                     grace = element.tag == "note" and element.find("grace") is not None
                     duration_text = element.findtext("duration")
@@ -113,11 +146,18 @@ def parse_exact_score(path: Path) -> tuple[stream.Score, list[list[Fraction]], d
                             previous_onset = onset
                             cursor += duration
                         maximum = max(maximum, onset + duration, cursor)
-                        if element.find("rest") is None:
-                            key = f"{marker}{len(timings)}"
-                            timings[key] = SourceTiming(onset, duration, grace)
-                            lyric = ET.SubElement(element, "lyric", {"number": "999999"})
-                            ET.SubElement(lyric, "text").text = key
+                        key = f"{marker}{len(timings) + len(raw_timings)}"
+                        is_rest = element.find("rest") is not None
+                        raw_timings[key] = (
+                            onset, duration, grace, is_rest,
+                            element.findtext("pitch/step", ""),
+                            element.findtext("pitch/alter", "0") if not is_rest else "",
+                            element.findtext("pitch/octave", ""),
+                            element.findtext("staff", "1"),
+                        )
+                        measure_items.append((onset, 1, order, key, "", ""))
+                        lyric = ET.SubElement(element, "lyric", {"number": "999999"})
+                        ET.SubElement(lyric, "text").text = key
                     # Preserve tiny source values in the side table, but give
                     # music21 a nonzero placeholder while it parses the score.
                     if duration_text is not None and duration > 0 and float(duration) < 1 / 131070:
@@ -127,6 +167,20 @@ def parse_exact_score(path: Path) -> tuple[stream.Score, list[list[Fraction]], d
                         duration_element = element.find("duration")
                         assert duration_element is not None
                         duration_element.text = str(placeholder)
+            for _, kind, _, value, staff, text in sorted(measure_items, key=lambda item: item[:3]):
+                if kind == 0:
+                    if staff == "*":
+                        notation[value].clear()
+                    notation[value][staff] = text
+                else:
+                    key = value
+                    onset, duration, grace, is_rest, step, alter, octave, staff = raw_timings[key]
+                    def current(name: str) -> str:
+                        return notation[name].get(staff, notation[name].get("*", ""))
+                    timings[key] = SourceTiming(
+                        onset, duration, grace, is_rest, step, alter, octave,
+                        current("time"), current("key"), current("clef"),
+                    )
             part_lengths.append(maximum)
         lengths.append(part_lengths)
 
@@ -142,9 +196,11 @@ def parse_exact_score(path: Path) -> tuple[stream.Score, list[list[Fraction]], d
             measure.editorial["exact_measure_index"] = index
             if not part_lengths[index]:
                 part_lengths[index] = fraction(measure.duration.quarterLength)
-            for element in measure.recurse().notes:
+            for element in measure.recurse().notesAndRests:
                 keys = [lyric.text for lyric in element.lyrics
                         if lyric.text is not None and lyric.text.startswith(marker)]
+                if not keys and isinstance(element, note.Rest):
+                    continue
                 members = element.notes if isinstance(element, chord.Chord) else (element,)
                 if len(keys) != len(members) or any(key not in timings or key in found for key in keys):
                     raise ValueError(f"Cannot map MusicXML note timing to parsed score: {path}")
@@ -193,7 +249,7 @@ def score_inputs(root: Path, manifest: Path) -> list[ScoreInput]:
     return list(scores.values())
 
 
-def voice_name(element: note.NotRest, part: stream.Part) -> str:
+def voice_name(element: note.GeneralNote, part: stream.Part) -> str:
     # Keep simultaneous voices separate when matching tie continuations.
     site = element.activeSite
     while isinstance(site, stream.Stream) and site is not part:
@@ -233,6 +289,7 @@ def normalize_score(item: ScoreInput) -> tuple[list[dict], list[dict], Counter]:
                 ornaments.setdefault(id(element), []).append(type(marking).__name__)
 
     segments: list[Segment] = []
+    rest_events: list[dict] = []
     changes: list[dict] = []
     counts = Counter({name: 0 for name in COUNT_FIELDS})
     context = {"dataset": item.dataset, "piece_id": item.piece_id, "source_score": item.source_score}
@@ -243,7 +300,11 @@ def normalize_score(item: ScoreInput) -> tuple[list[dict], list[dict], Counter]:
             index = measure.editorial.get("exact_measure_index")
             if not isinstance(index, int) or not 0 <= index < len(lengths):
                 raise ValueError(f"Cannot map repeated measure to source in {item.path}")
-            for element in measure.recurse().notes:
+            for element in measure.recurse().notesAndRests:
+                if "exact_timing_keys" not in element.editorial:
+                    if isinstance(element, note.Rest):
+                        continue
+                    raise ValueError(f"Cannot map note to source timing in {item.path}")
                 yield element, measure, offset
             offset += lengths[index]
 
@@ -251,6 +312,27 @@ def normalize_score(item: ScoreInput) -> tuple[list[dict], list[dict], Counter]:
         if part.atSoundingPitch is not True:
             raise ValueError(f"Cannot determine sounding pitch for part {part_index} in {item.path}")
         for element, measure, measure_offset in elements_with_measure_offsets(part, measure_lengths[part_index - 1]):
+            keys = element.editorial.get("exact_timing_keys")
+            if not isinstance(keys, list) or any(key not in timings for key in keys):
+                raise ValueError(f"Cannot map repeated event to source timing in {item.path}")
+            measure_name = measure.measureNumberWithSuffix()
+            beat_value = float(element.beat)
+            beat = beat_value if math.isfinite(beat_value) else None
+            if isinstance(element, note.Rest):
+                if len(keys) != 1 or not timings[keys[0]].is_rest:
+                    raise ValueError(f"Cannot map rest to source timing in {item.path}")
+                timing = timings[keys[0]]
+                onset = measure_offset + timing.onset
+                rest_events.append({
+                    **context, "part": part_index, "event_type": "rest", "pitch_midi": "",
+                    "step": "", "alter": "", "octave": "",
+                    "time_signature": timing.time_signature, "key_signature": timing.key_signature,
+                    "clef": timing.clef, "onset_beats": float(onset),
+                    "dur_beats": float(timing.duration), "onset_beats_exact": str(onset),
+                    "dur_beats_exact": str(timing.duration), "start_measure": measure_name,
+                    "start_beat": beat, "n_merged": 0, "written_tie_segments": "", "flags": "[]",
+                })
+                continue
             # Represent each chord pitch separately so its ties can be tracked.
             if isinstance(element, chord.Chord):
                 members = element.notes
@@ -262,12 +344,8 @@ def normalize_score(item: ScoreInput) -> tuple[list[dict], list[dict], Counter]:
                 raise ValueError(f"Unsupported unpitched note in part {part_index} of {item.path}")
 
             voice = voice_name(element, part)
-            keys = element.editorial.get("exact_timing_keys")
             if not isinstance(keys, list) or len(keys) != len(members) or any(key not in timings for key in keys):
                 raise ValueError(f"Cannot map repeated note to source timing in {item.path}")
-            measure_name = measure.measureNumberWithSuffix()
-            beat_value = float(element.beat)
-            beat = beat_value if math.isfinite(beat_value) else None
             if beat is None:
                 changes.append({**context, "type": "missing_beat", "part": part_index,
                                 "onset_beats": float(measure_offset + timings[keys[0]].onset),
@@ -294,7 +372,9 @@ def normalize_score(item: ScoreInput) -> tuple[list[dict], list[dict], Counter]:
                 if not pitch.is_integer():
                     flags.add("microtonal")
                 tie_type = member.tie.type if member.tie is not None else None
-                segment = Segment(part_index, voice, pitch, onset, duration, measure_name, beat, tie_type, flags)
+                segment = Segment(part_index, voice, pitch, onset, duration, measure_name, beat, tie_type,
+                                  timing.step, timing.alter, timing.octave, timing.time_signature,
+                                  timing.key_signature, timing.clef, flags)
                 counts["written_note_heads"] += 1
                 # Set grace notes aside in the log; keep ornamented main notes.
                 if timing.is_grace:
@@ -327,7 +407,10 @@ def normalize_score(item: ScoreInput) -> tuple[list[dict], list[dict], Counter]:
         events.append({
             **context,
             "part": first.part,
+            "event_type": "note",
             "pitch_midi": first.pitch_midi,
+            "step": first.step, "alter": first.alter, "octave": first.octave,
+            "time_signature": first.time_signature, "key_signature": first.key_signature, "clef": first.clef,
             "onset_beats": float(first.onset),
             "dur_beats": float(duration),
             "onset_beats_exact": str(first.onset),
@@ -335,6 +418,12 @@ def normalize_score(item: ScoreInput) -> tuple[list[dict], list[dict], Counter]:
             "start_measure": first.measure,
             "start_beat": first.beat,
             "n_merged": len(chain),
+            "written_tie_segments": json.dumps([
+                {"onset_beats_exact": str(segment.onset), "dur_beats_exact": str(segment.duration),
+                 "start_measure": segment.measure, "tie": segment.tie_type,
+                 "step": segment.step, "alter": segment.alter, "octave": segment.octave}
+                for segment in chain
+            ]),
             "flags": json.dumps(sorted(flags)),
         })
 
@@ -385,10 +474,59 @@ def normalize_score(item: ScoreInput) -> tuple[list[dict], list[dict], Counter]:
     before_duration = sum((segment.duration for segment in segments), Fraction())
     if before_duration != emitted_duration:
         raise ValueError(f"Total sounding duration changed while merging ties in {item.path}")
-    events.sort(key=lambda event: (event["part"], event["onset_beats"], event["pitch_midi"]))
     counts["sounding_note_events"] = len(events)
+    events.extend(rest_events)
+    events.sort(key=lambda event: (event["part"], Fraction(event["onset_beats_exact"]),
+                                   event["event_type"], event["pitch_midi"]))
     counts["scores"] = 1
     return events, changes, counts
+
+
+def publish_replacements(
+        root: Path, output: Path, staging: Path, staged_folders: dict[Path, Path]) -> Path | None:
+    files = [
+        (staged / "note_events.csv", folder / "note_events.csv",
+         Path("dataset") / folder.relative_to(root) / "note_events.csv")
+        for folder, staged in sorted(staged_folders.items())
+    ]
+    files.extend([
+        (staging / name, output / name, Path("metadata") / name)
+        for name in ("normalization_log.jsonl", "summary.json")
+    ])
+    for _, destination, _ in files:
+        if destination.exists() and not destination.is_file():
+            raise ValueError(f"Output path is not a file: {destination}")
+        if destination.parent.exists() and not destination.parent.is_dir():
+            raise ValueError(f"Output folder is not a directory: {destination.parent}")
+
+    backup = output.parent / f".note-events-backup-{uuid.uuid4().hex}"
+    saved: list[tuple[Path, Path]] = []
+    published: list[tuple[Path, Path]] = []
+    created_folders: list[Path] = []
+    try:
+        for staged, destination, backup_relative in files:
+            if not destination.parent.exists():
+                destination.parent.mkdir()
+                created_folders.append(destination.parent)
+            if destination.exists():
+                saved_file = backup / backup_relative
+                saved_file.parent.mkdir(parents=True, exist_ok=True)
+                os.rename(destination, saved_file)
+                saved.append((destination, saved_file))
+            os.rename(staged, destination)
+            published.append((destination, staged))
+    except OSError as error:
+        try:
+            for destination, staged in reversed(published):
+                os.rename(destination, staged)
+            for destination, saved_file in reversed(saved):
+                os.rename(saved_file, destination)
+            for folder in reversed(created_folders):
+                folder.rmdir()
+        except OSError as rollback_error:
+            raise OSError(f"Could not roll back outputs; inspect backup at {backup}: {rollback_error}") from error
+        raise
+    return backup if saved else None
 
 
 def main() -> int:
@@ -401,15 +539,19 @@ def main() -> int:
     parser.add_argument("--score", type=Path, help="normalize one score instead of the dataset manifest")
     parser.add_argument("--piece-id", help="piece ID for --score (default: score filename)")
     parser.add_argument("--output", type=Path, help="place all output in a new directory outside the dataset")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="replace default dataset tables after backing up existing files")
     args = parser.parse_args()
     root = args.dataset_root.resolve()
     output = (args.output or root.parent / "normalized_note_events").resolve()
     try:
         if args.piece_id and not args.score:
             raise ValueError("--piece-id requires --score")
+        if args.overwrite and (args.score or args.output):
+            raise ValueError("--overwrite is only supported for the complete dataset with default output")
         if output == root or root in output.parents:
             raise ValueError("Output must be outside the dataset directory")
-        if output.exists():
+        if output.exists() and not args.overwrite:
             raise FileExistsError(f"Output directory already exists: {output}")
         if not output.parent.is_dir():
             raise FileNotFoundError(f"Output parent directory not found: {output.parent}")
@@ -433,7 +575,7 @@ def main() -> int:
 
         folders = {event_folder(item) for item in inputs}
         for folder in folders:
-            if folder.exists():
+            if folder.exists() and not args.overwrite:
                 raise FileExistsError(f"Event output directory already exists: {folder}")
 
         # Stage all results outside the dataset before publishing any output.
@@ -469,26 +611,31 @@ def main() -> int:
             with (staging / "summary.json").open("w", encoding="utf-8") as file:
                 json.dump(totals, file, ensure_ascii=False, indent=2)
                 file.write("\n")
-            moved: list[tuple[Path, Path]] = []
-            try:
-                for folder, staged in staged_folders.items():
-                    if output in folder.parents:
-                        destination = staging / folder.relative_to(output)
-                        destination.parent.mkdir(parents=True, exist_ok=True)
-                        os.rename(staged, destination)
-                    else:
-                        if folder.exists():
-                            raise FileExistsError(f"Event output directory already exists: {folder}")
-                        os.rename(staged, folder)
-                        moved.append((folder, staged))
-                os.rename(staging, output)
-            except OSError as error:
-                for folder, staged in reversed(moved):
-                    try:
-                        os.rename(folder, staged)
-                    except OSError as rollback_error:
-                        raise OSError(f"Could not roll back event folder {folder}: {rollback_error}") from error
-                raise
+            if args.overwrite:
+                backup = publish_replacements(root, output, staging, staged_folders)
+                if backup is not None:
+                    print(f"Previous output backed up to: {backup}")
+            else:
+                moved: list[tuple[Path, Path]] = []
+                try:
+                    for folder, staged in staged_folders.items():
+                        if output in folder.parents:
+                            destination = staging / folder.relative_to(output)
+                            destination.parent.mkdir(parents=True, exist_ok=True)
+                            os.rename(staged, destination)
+                        else:
+                            if folder.exists():
+                                raise FileExistsError(f"Event output directory already exists: {folder}")
+                            os.rename(staged, folder)
+                            moved.append((folder, staged))
+                    os.rename(staging, output)
+                except OSError as error:
+                    for folder, staged in reversed(moved):
+                        try:
+                            os.rename(folder, staged)
+                        except OSError as rollback_error:
+                            raise OSError(f"Could not roll back event folder {folder}: {rollback_error}") from error
+                    raise
         for dataset, counts in sorted(totals.items()):
             print(f"{dataset}: {counts['scores']} scores, {counts['grace_notes']} grace notes, "
                   f"{counts['ornamented_notes']} ornamented notes, {counts['tie_chains']} merged tie chains "

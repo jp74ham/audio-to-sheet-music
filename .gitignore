@@ -10,3 +10,7 @@ swift_arrays_hf.py
 download_wavs.py
 download_csvs.py
 test_musicxmls/
+test_*
+.ground-truth-source-path-backup-*
+.split-backup-*
+.vscode/
