@@ -1,0 +1,204 @@
+DATASET CSV COLUMN GUIDE
+========================
+
+This guide covers the CSV formats currently found under Dataset, including
+generated tables, the split manifest, and copied source annotations. Files
+with the same name and columns in different dataset folders use the same format.
+
+Paths in the generated tables are relative to the Dataset directory. A score
+can correspond to more than one recording. Score times are measured in
+quarter-note units; recording times are measured in seconds from the start of
+the audio. A score onset of 4 is four quarter notes from the beginning of the
+expanded score, not necessarily four seconds.
+
+COMMON GENERATED COLUMNS
+------------------------
+split: train, validation, or test.
+dataset: singing, violin, or wind.
+piece_id: Identifier used to group recordings and scores by piece. Singing and
+    wind identifiers are derived from normalized titles; matching IDs do not
+    independently prove that recordings contain the same composition.
+wav: Path to the recording.
+source_score: Path to the MusicXML score.
+source_annotation: Path to the copied source annotation.
+part: One-based part number within the MusicXML score.
+
+NOTE_EVENTS.CSV
+---------------
+One row is a note or an explicit rest from a score, with repeats expanded.
+Grace notes are excluded and logged separately. Tied note segments can be
+merged into one event. Chords have one row per pitch. This table does not
+contain a split column.
+
+dataset, source_score, piece_id, part: See Common generated columns.
+event_type: note or rest. Rests are explicit MusicXML rests, not inferred gaps.
+pitch_midi: Sounding MIDI pitch; 60 is middle C. Empty for rests.
+step: Written pitch letter A through G; empty for rests.
+alter: Written pitch alteration in semitones, for example 0 for natural,
+    1 for sharp, and -1 for flat; empty for rests.
+octave: Written octave number; empty for rests. Written pitch can differ from
+    sounding pitch for a transposing instrument.
+time_signature: Source time signature in effect at the event, if available.
+key_signature: Source key information as a JSON list of MusicXML child-name
+    and value pairs, such as a fifths value.
+clef: Source clef information as a JSON list of MusicXML child-name and value
+    pairs, such as a sign and line.
+onset_beats: Approximate decimal start position in quarter-note units.
+dur_beats: Approximate decimal duration in quarter-note units.
+onset_beats_exact: Exact start position as an integer or fraction.
+dur_beats_exact: Exact duration as an integer or fraction.
+start_measure: Written measure label at the start of the event.
+start_beat: Beat position within that measure, calculated by music21; it can
+    be approximate.
+n_merged: Number of written note segments in the event; 0 for a rest.
+written_tie_segments: JSON list recording each note segment's exact onset and
+    duration, measure label, tie type, and written pitch; empty for rests.
+flags: JSON list of special conditions. Possible flags include chord, ornament,
+    microtonal, and unmatched_tie. An empty list means no flags were added.
+
+MEASURES_TABLE.CSV
+------------------
+One row is a measure in playback order for a score part. Repeats are expanded.
+
+split, dataset, piece_id, source_score, part: See Common generated columns.
+playback_measure: One-based sequential position in the expanded playback.
+source_measure: One-based position of the measure in the original score part.
+    A repeated measure can occur in multiple playback rows.
+measure_label: Written measure number and any suffix from the score.
+onset_beats_exact: Exact start position in quarter-note units from the start
+    of the expanded part.
+dur_beats_exact: Exact measure duration in quarter-note units.
+time_signature: Source meter in effect for the measure, if available.
+meter_status: specified when a meter is provided, unknown when none is known,
+    or unmetered when the score explicitly uses senza misura.
+
+NOTE_TIMES.CSV
+--------------
+One row is a note annotation or note fragment in a recording.
+
+split, dataset, piece_id, wav, source_score, source_annotation: See Common
+    generated columns.
+annotation_kind: singer_json_derived, violin_note_annotation, or
+    wind_score_alignment, identifying the source annotation type.
+source_note_id: Identifier within the source annotation. Singing uses
+    zero-based word_index:note_index; violin and wind use one-based row numbers.
+source_part: Part supplied by the annotation, such as violin or a wind part;
+    blank for singing.
+pitch_midi: Annotated MIDI pitch.
+onset_seconds: Start time in the WAV, in seconds.
+offset_seconds: End time in the WAV, in seconds.
+onset_score_beats: Score onset in quarter-note units from the source wind
+    alignment; blank for singing and violin.
+dur_score_beats: Score duration in quarter-note units from the source wind
+    alignment; blank for singing and violin.
+
+Singing rows are derived fragments: a single musical note can be split at a
+word boundary. These tables do not establish a universal one-to-one link
+between audio note rows and score event rows.
+
+BEAT_GRIDS.CSV
+--------------
+One row is an annotated beat in a recording. Currently generated for violin
+only; singing and wind beats are not inferred.
+
+split, dataset, piece_id, wav, source_score, source_annotation: See Common
+    generated columns.
+beat_seconds: Beat time in seconds from the beginning of the WAV.
+is_downbeat: True for an annotated downbeat; otherwise False.
+time_signature: Time signature from the annotation, when available.
+piano: Source annotation flag indicating piano presence.
+violin: Source annotation flag indicating violin presence.
+
+STATUS.CSV
+----------
+One row reports the processing status for a recording.
+
+split, dataset, piece_id, wav, source_score: See Common generated columns.
+measure_status: available if the score's measures were processed; error if
+    processing failed.
+note_status: available if note annotations were processed; error if not.
+beat_status: available, unavailable_no_annotated_beats, or error.
+score_alignment_status: matched or mismatch for the wind score comparison;
+    unverified if normalized score events are unavailable; unavailable_notes
+    if note processing failed; error if the check failed; not_provided for
+    datasets without this comparison.
+audio_bounds_status: within_audio, past_end, not_checked_no_annotations, or
+    error. past_end means a note offset or beat exceeds the WAV duration by
+    more than one millisecond.
+details: Additional error or warning details; blank when there are none.
+
+SPLITS.CSV
+----------
+One row maps a recording to its split, score, and feature path.
+
+split, dataset, piece_id, wav: See Common generated columns.
+logstft: Path to the recording's LogSTFT feature array.
+musicxml: Path to the recording's MusicXML score; corresponds to source_score
+    in generated tables.
+metadata: Path to wind metadata for wind recordings; blank for other datasets.
+
+SINGING_INDEX.CSV
+-----------------
+One row maps a singing WAV to its copied JSON annotation.
+
+wav, source_annotation: See Common generated columns.
+
+COPIED VIOLIN BEAT ANNOTATIONS: *_BEATS.CSV
+-------------------------------------------
+These are source annotations rather than generated beat grids.
+
+beat_time: Annotated beat time in seconds.
+beat_type: b for beat or db for downbeat.
+time_signature: Time signature provided in the source row; may be blank.
+piano, violin: Source flags indicating instrument presence.
+
+COPIED VIOLIN NOTE ANNOTATIONS: *_NOTES_VN.CSV
+------------------------------------------------
+onset: Annotated note start in seconds.
+offset: Annotated note end in seconds.
+midi: Annotated MIDI pitch.
+velocity: Source MIDI velocity value.
+
+COPIED WIND ALIGNMENTS: ALIGNMENTS\*.CSV
+----------------------------------------
+These source files are semicolon-separated. Column names and values are
+preserved from the source; details beyond the descriptions below should be
+checked against the original dataset documentation.
+
+start_meas, end_meas: Source start and end positions expressed in measure
+    units; the precise fractional-position convention is not verified here.
+start_quarter: Start position in score quarter-note units.
+dur_quarter: Score duration in quarter-note units.
+time_sig: Source time signature.
+pitch: Sounding MIDI pitch.
+pitch_name: Source name for the sounding pitch.
+pitch_written: Written MIDI pitch.
+pitch_written_name: Source name for the written pitch.
+part: Source part identifier.
+instrument: Instrument name.
+articulation: Source articulation marking, if provided.
+expression: Source expression marking, if provided.
+dynamic: Source dynamic marking, if provided.
+tempo_qpm: Source tempo in quarter notes per minute.
+start_sec, end_sec: Annotated start and end times in seconds.
+dur_sec: Annotated duration in seconds.
+pitch_dev_cents: Source pitch-deviation value in cents; its reference and
+    calculation are not established by this project's generator.
+midi_velocity: Source MIDI velocity value.
+
+WIND METADATA: METADATA_TRACKS_WITH_COMMENTS.CSV
+------------------------------------------------
+song_id: Source song identifier.
+part: Source musical part.
+instrument: Instrument name.
+path_audio: Source audio filename or path.
+path_f0: Source fundamental-frequency annotation filename or path.
+path_notes: Source note annotation filename or path.
+date: Source recording date.
+performer: Source performer identifier.
+room: Source recording room.
+microphone: Source microphone information.
+comments: Additional source notes about the recording.
+
+SUMMARY.JSON is not a CSV. It contains aggregate generation counts and error
+counts, while status.csv provides per-recording processing details.
