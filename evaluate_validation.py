@@ -1,6 +1,6 @@
 """Evaluate a trained checkpoint on complete validation recordings.
 
-Run: python evaluate_validation.py checkpoints/best.pt --root Dataset
+Run: python evaluate_validation.py checkpoints/best.pt --root .\Dataset
 """
 
 import argparse
