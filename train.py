@@ -40,7 +40,17 @@ from model import TranscriptionModel
 WEIGHTS = {"pitch": 1.0, "onset": 1.0, "offset": 1.0, "dur": 0.5,
            "rest": 0.5, "alter": 0.2, "measure": 0.3}
 POS_WEIGHT = {"onset": 4.0, "offset": 4.0, "measure": 15.0}
+DUR_COUNTS = [
+    3541, 18816, 755, 44215, 25054, 24166,
+    9016, 5724, 3845, 4467, 2286, 1664,
+    1132, 1191, 748, 681, 526, 461
+]
 
+
+def get_duration_weights(device):
+    counts = torch.tensor(DUR_COUNTS, dtype=torch.float32, device=device)
+    weights = 1.0 / torch.sqrt(counts)
+    return weights / weights.mean() 
 
 def fmt(sec):
     sec = int(sec)
@@ -54,10 +64,16 @@ def soften(t):
     return torch.where(t > 0, torch.ones_like(t), 0.5 * pooled)
 
 
-def masked_ce(logits, target, mask):
+def masked_ce(logits, target, mask, class_weights=None):
     C = logits.shape[-1]
-    loss = F.cross_entropy(logits.reshape(-1, C).float(), target.reshape(-1).clamp(min=0),
-                           reduction="none")
+
+    loss = F.cross_entropy(
+        logits.reshape(-1, C).float(),
+        target.reshape(-1).clamp(min=0),
+        weight=class_weights,
+        reduction="none"
+    )
+
     m = mask.reshape(-1).float()
     return (loss * m).sum() / m.sum().clamp(min=1.0)
 
@@ -71,12 +87,18 @@ def masked_bce(logit, target, mask, pos_weight=None):
 
 
 def compute_loss(out, b):
+    dur_weights = get_duration_weights(out["dur"].device)
     state = b["state"]
     lab = state >= 0                                   # frames with a label
     note = state == 1
     parts = {
         "pitch": masked_ce(out["pitch"], b["pitch"], note & (b["pitch"] >= 0)),
-        "dur": masked_ce(out["dur"], b["dur"], note & (b["dur"] >= 0)),
+        "dur": masked_ce(
+            out["dur"],
+            b["dur"],
+            note & (b["dur"] >= 0),
+            class_weights=dur_weights
+        ),
         "alter": masked_ce(out["alter"], b["alter"], note & (b["alter"] >= 0)),
         "onset": masked_bce(out["onset"], soften(b["onset"]), lab, POS_WEIGHT["onset"]),
         "offset": masked_bce(out["offset"], soften(b["offset"]), lab, POS_WEIGHT["offset"]),
