@@ -11,54 +11,54 @@
   "skipped_recordings": {},
   "skipped_examples": {},
   "frames": 549602,
-  "labelled_frames": 545088,
-  "mean_recording_loss": 2.681831114617525,
+  "labelled_frames": 545054,
+  "mean_recording_loss": 2.689228660734953,
   "accuracy": {
     "pitch": {
-      "correct": 372043,
+      "correct": 372503,
       "frames": 455650,
-      "value": 0.8165104795347307
+      "value": 0.8175200263360035
     },
     "dur": {
-      "correct": 133689,
+      "correct": 127924,
       "frames": 435734,
-      "value": 0.3068133310689549
+      "value": 0.2935827821560861
     },
     "alter": {
-      "correct": 403113,
+      "correct": 402695,
       "frames": 455650,
-      "value": 0.8846987819598376
+      "value": 0.8837814111708548
     },
     "rest": {
-      "correct": 514848,
-      "frames": 545088,
-      "value": 0.9445227192673477
+      "correct": 515858,
+      "frames": 545054,
+      "value": 0.9464346651891372
     }
   },
   "events": {
     "onset": {
-      "matched": 15398,
-      "predicted": 24561,
+      "matched": 15044,
+      "predicted": 23340,
       "reference": 22478,
-      "precision": 0.6269288709743088,
-      "recall": 0.6850253581279473,
-      "f1": 0.6546907884946533
+      "precision": 0.6445586975149957,
+      "recall": 0.6692766260343447,
+      "f1": 0.6566851455759745
     },
     "offset": {
-      "matched": 15043,
-      "predicted": 24262,
+      "matched": 14746,
+      "predicted": 23333,
       "reference": 22569,
-      "precision": 0.6200230813618004,
-      "recall": 0.6665337409721299,
-      "f1": 0.6424377015224958
+      "precision": 0.6319804568636694,
+      "recall": 0.6533740972129912,
+      "f1": 0.642499237505991
     },
     "measure": {
-      "matched": 1179,
-      "predicted": 3140,
+      "matched": 1111,
+      "predicted": 2457,
       "reference": 4840,
-      "precision": 0.37547770700636945,
-      "recall": 0.24359504132231405,
-      "f1": 0.2954887218045113
+      "precision": 0.4521774521774522,
+      "recall": 0.22954545454545455,
+      "f1": 0.3045087022063862
     }
   },
   "measure_eligible_recordings": 935,

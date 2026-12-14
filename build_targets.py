@@ -52,6 +52,7 @@ import time
 from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path, PurePosixPath
+from vocab import DUR_CLASSES, DUR_TOL
 
 import numpy as np
 
@@ -63,6 +64,15 @@ NO_ALTER = 100
 SKIP, SUB, SPLIT = 1.0, 1.5, 0.1   # alignment costs
 GAP_TOL = 0.05                     # fragments this close count as contiguous (s)
 
+def snap_duration(duration):
+    """Snap to the nearest supported duration if within DUR_TOL."""
+
+    nearest = min(DUR_CLASSES, key=lambda x: abs(x - duration))
+
+    if abs(nearest - duration) <= DUR_TOL:
+        return nearest
+
+    return duration
 
 def norm(p):
     return str(p).replace("\\", "/").strip()
@@ -104,7 +114,8 @@ def load_note_events(root):
             if to_int(r.get("part"), 1) != keep:
                 continue
             first = first or r
-            on, d = float(r["onset_beats"]), float(r["dur_beats"])
+            on = float(r["onset_beats"])
+            d = snap_duration(float(r["dur_beats"]))
             if r["event_type"] == "rest":
                 rests.append((on, d))
             elif r["pitch_midi"] != "":
@@ -412,7 +423,7 @@ def main():
                 np.savez(dest, **arrays)
                 row["target"] = str(target)
                 for nt in score["notes"]:
-                    vocab["dur"][nt[4]] += 1
+                    vocab["dur"][nt[1]] += 1
                     vocab["alter"][nt[3]] += 1
                     vocab["pitch"][nt[2]] += 1
                 vocab["time_signature"][score["ts"]] += 1
