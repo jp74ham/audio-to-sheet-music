@@ -1,0 +1,66 @@
+{
+  "checkpoint": "checkpoints\\best.pt",
+  "device": "cuda",
+  "validation_recordings": 1231,
+  "evaluated_recordings": 1231,
+  "evaluated_by_dataset": {
+    "singing": 1212,
+    "violin": 6,
+    "wind": 13
+  },
+  "skipped_recordings": {},
+  "skipped_examples": {},
+  "frames": 549602,
+  "labelled_frames": 545068,
+  "mean_recording_loss": 2.691862799548018,
+  "accuracy": {
+    "pitch": {
+      "correct": 371615,
+      "frames": 455650,
+      "value": 0.815571162076155
+    },
+    "dur": {
+      "correct": 131184,
+      "frames": 435734,
+      "value": 0.30106441085616453
+    },
+    "alter": {
+      "correct": 403625,
+      "frames": 455650,
+      "value": 0.8858224514429935
+    },
+    "rest": {
+      "correct": 514802,
+      "frames": 545068,
+      "value": 0.9444729831874188
+    }
+  },
+  "events": {
+    "onset": {
+      "matched": 15199,
+      "predicted": 24159,
+      "reference": 22478,
+      "precision": 0.6291237220083613,
+      "recall": 0.6761722573182668,
+      "f1": 0.6518000729034886
+    },
+    "offset": {
+      "matched": 14874,
+      "predicted": 23840,
+      "reference": 22569,
+      "precision": 0.6239093959731543,
+      "recall": 0.6590455935132261,
+      "f1": 0.640996358464953
+    },
+    "measure": {
+      "matched": 1165,
+      "predicted": 3132,
+      "reference": 4840,
+      "precision": 0.3719667943805875,
+      "recall": 0.24070247933884298,
+      "f1": 0.29227295534370296
+    }
+  },
+  "measure_eligible_recordings": 935,
+  "event_tolerance_frames": 1
+}
