@@ -18,3 +18,4 @@ test_*
 .ground-truth-source-path-backup-*
 .split-backup-*
 .vscode/
+upload_targets.py
