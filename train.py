@@ -40,17 +40,6 @@ from model import TranscriptionModel
 WEIGHTS = {"pitch": 1.0, "onset": 1.0, "offset": 1.0, "dur": 0.5,
            "rest": 0.5, "alter": 0.2, "measure": 0.3}
 POS_WEIGHT = {"onset": 4.0, "offset": 4.0, "measure": 15.0}
-DUR_COUNTS = [
-    3541, 18816, 755, 44215, 25054, 24166,
-    9016, 5724, 3845, 4467, 2286, 1664,
-    1132, 1191, 748, 681, 526, 461
-]
-
-
-def get_duration_weights(device):
-    counts = torch.tensor(DUR_COUNTS, dtype=torch.float32, device=device)
-    weights = 1.0 / torch.sqrt(counts)
-    return weights / weights.mean() 
 
 def fmt(sec):
     sec = int(sec)
@@ -64,16 +53,13 @@ def soften(t):
     return torch.where(t > 0, torch.ones_like(t), 0.5 * pooled)
 
 
-def masked_ce(logits, target, mask, class_weights=None):
+def masked_ce(logits, target, mask):
     C = logits.shape[-1]
-
     loss = F.cross_entropy(
         logits.reshape(-1, C).float(),
         target.reshape(-1).clamp(min=0),
-        weight=class_weights,
         reduction="none"
     )
-
     m = mask.reshape(-1).float()
     return (loss * m).sum() / m.sum().clamp(min=1.0)
 
@@ -87,18 +73,12 @@ def masked_bce(logit, target, mask, pos_weight=None):
 
 
 def compute_loss(out, b):
-    dur_weights = get_duration_weights(out["dur"].device)
     state = b["state"]
     lab = state >= 0                                   # frames with a label
     note = state == 1
     parts = {
         "pitch": masked_ce(out["pitch"], b["pitch"], note & (b["pitch"] >= 0)),
-        "dur": masked_ce(
-            out["dur"],
-            b["dur"],
-            note & (b["dur"] >= 0),
-            class_weights=dur_weights
-        ),
+        "dur": masked_ce(out["dur"], b["dur"], note & (b["dur"] >= 0)),
         "alter": masked_ce(out["alter"], b["alter"], note & (b["alter"] >= 0)),
         "onset": masked_bce(out["onset"], soften(b["onset"]), lab, POS_WEIGHT["onset"]),
         "offset": masked_bce(out["offset"], soften(b["offset"]), lab, POS_WEIGHT["offset"]),
@@ -199,15 +179,21 @@ def main():
         print(f"GPU: {torch.cuda.get_device_name(0)}, bf16 mixed precision: {args.amp}")
 
     targets = args.targets or args.root / "targets"
-    rows = read_index(targets / "index.csv", ("train", "validation"))
+    rows = read_index(targets / "index.csv", ("train", "validation", "test"))
+
+    train_rows = rows["train"] + rows["validation"]
+    test_rows = rows["test"]
     if args.smoke:
         rows = {k: v[:: max(1, len(v) // 96)][:96] for k, v in rows.items()}
         args.epochs, args.log_every = 2, 1
-    print(f"Recordings with targets: train {len(rows['train'])}, validation {len(rows['validation'])}")
+    print(f"Recordings with targets: train+validation {len(train_rows)}, test {len(test_rows)}")
+
     roots = [args.root, args.root / "swift_arrays", *args.swift_root]
-    print("Loading data...", flush=True)
-    train = SplitData(rows["train"], args.root, targets, roots, device, "train", args.gpu_data_gb)
-    val = SplitData(rows["validation"], args.root, targets, roots, device, "val", args.gpu_data_gb)
+
+    print("Loading training data...", flush=True)
+    train = SplitData(
+        train_rows, args.root, targets, roots, device, "train", args.gpu_data_gb
+    )
 
     model = TranscriptionModel().to(device)
     print(f"Model: {sum(p.numel() for p in model.parameters()):,} parameters")
@@ -217,14 +203,16 @@ def main():
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr,
                                                 total_steps=args.epochs * steps_per_epoch,
                                                 pct_start=0.15)
-    start_epoch, best, bad_epochs = 1, float("inf"), 0
+    start_epoch = 1
+
     if args.resume:
         ck = torch.load(args.resume, map_location=device, weights_only=False)
         model.load_state_dict(ck["model"])
         opt.load_state_dict(ck["opt"])
         sched.load_state_dict(ck["sched"])
-        start_epoch, best = ck["epoch"] + 1, ck["best"]
-        print(f"Resumed from {args.resume} (epoch {ck['epoch']}, best val loss {best:.4f})")
+        start_epoch = ck["epoch"] + 1
+        print(f"Resumed from {args.resume} (epoch {ck['epoch']})")
+
     args.out.mkdir(parents=True, exist_ok=True)
 
     t_start = time.time()
@@ -259,26 +247,26 @@ def main():
                       f"eta {fmt(eta)}", flush=True)
                 run, run_parts, run_n, t_log = 0.0, {}, 0, time.time()
         train_time = time.time() - t_ep
-        val_loss, met = evaluate(model, val, args, device)
-        improved = val_loss < best
-        best = min(best, val_loss)
-        bad_epochs = 0 if improved else bad_epochs + 1
-        print(f"Epoch {epoch}/{args.epochs} done in {fmt(time.time() - t_ep)} "
-              f"(train {fmt(train_time)}) | val loss {val_loss:.3f}{' *best*' if improved else ''} | "
-              f"pitch acc {met['pitch_acc']:.3f} | note-value acc {met['dur_acc']:.3f} | "
-              f"accidental acc {met['alter_acc']:.3f} | rest acc {met['rest_acc']:.3f} | "
-              f"onset F1 {met['onset_f1']:.3f} | offset F1 {met['offset_f1']:.3f} | "
-              f"total {fmt(time.time() - t_start)}", flush=True)
-        ck = {"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
-              "epoch": epoch, "best": best, "val_loss": val_loss}
+
+        print(
+            f"Epoch {epoch}/{args.epochs} done in {fmt(time.time() - t_ep)} "
+            f"(train {fmt(train_time)}) | "
+            f"total {fmt(time.time() - t_start)}",
+            flush=True
+        )
+
+        ck = {
+            "model": model.state_dict(),
+            "opt": opt.state_dict(),
+            "sched": sched.state_dict(),
+            "epoch": epoch,
+        }
+
         torch.save(ck, args.out / "last.pt")
-        if improved:
-            torch.save(ck, args.out / "best.pt")
-        if bad_epochs >= args.patience:
-            print(f"No improvement for {args.patience} epochs, stopping early.")
-            break
-    print(f"Finished in {fmt(time.time() - t_start)}. Best validation loss {best:.3f} "
-          f"(saved in {args.out / 'best.pt'}).")
+        torch.save(ck, args.out / "best.pt")
+
+    print(f"Finished in {fmt(time.time() - t_start)}. "
+          f"Checkpoint saved in {args.out / 'last.pt'}.")
 
 
 if __name__ == "__main__":
