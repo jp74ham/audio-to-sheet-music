@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:soleilsolleil,singing\French\FR_musicxml\0010_S1_B_SoleilSolleil_CG.musicxml,1,1,1,1,0,2557/922,4/4,specified
+test,singing,song:soleilsolleil,singing\French\FR_musicxml\0010_S1_B_SoleilSolleil_CG.musicxml,1,2,2,2,2557/922,6133/516,4/4,specified

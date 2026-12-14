@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:arrietyssong,singing\English\EN_musicxml\0007_A1_MVF_ArrietySSong_FG.musicxml,1,1,1,1,0,11607/881,4/4,specified
+test,singing,song:arrietyssong,singing\English\EN_musicxml\0007_A1_MVF_ArrietySSong_FG.musicxml,1,2,2,2,11607/881,9728/441,4/4,specified

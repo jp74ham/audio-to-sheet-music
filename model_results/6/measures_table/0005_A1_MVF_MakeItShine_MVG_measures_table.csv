@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:makeitshine,singing\English\EN_musicxml\0005_A1_MVF_MakeItShine_MVG.musicxml,1,1,1,1,0,5120/539,4/4,specified
+test,singing,song:makeitshine,singing\English\EN_musicxml\0005_A1_MVF_MakeItShine_MVG.musicxml,1,2,2,2,5120/539,10259/810,4/4,specified

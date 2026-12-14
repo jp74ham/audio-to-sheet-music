@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:日が落ちるまで,singing\Japanese\JA_musicxml\0006_S1_MVF_日が落ちるまで_CG.musicxml,1,1,1,1,0,6103/755,unmetered,unmetered
+test,singing,song:日が落ちるまで,singing\Japanese\JA_musicxml\0006_S1_MVF_日が落ちるまで_CG.musicxml,1,2,2,2,6103/755,353/185,unmetered,unmetered
+test,singing,song:日が落ちるまで,singing\Japanese\JA_musicxml\0006_S1_MVF_日が落ちるまで_CG.musicxml,1,3,3,3,5915/592,706/925,unmetered,unmetered
+test,singing,song:日が落ちるまで,singing\Japanese\JA_musicxml\0006_S1_MVF_日が落ちるまで_CG.musicxml,1,4,4,4,5044/469,1281/362,unmetered,unmetered

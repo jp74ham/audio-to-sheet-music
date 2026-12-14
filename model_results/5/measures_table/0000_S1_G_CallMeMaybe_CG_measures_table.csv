@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:callmemaybe,singing\Spanish\ES_musicxml\0000_S1_G_CallMeMaybe_CG.musicxml,1,1,1,1,0,1024/189,4/4,specified
+test,singing,song:callmemaybe,singing\Spanish\ES_musicxml\0000_S1_G_CallMeMaybe_CG.musicxml,1,2,2,2,1024/189,3373/862,4/4,specified
+test,singing,song:callmemaybe,singing\Spanish\ES_musicxml\0000_S1_G_CallMeMaybe_CG.musicxml,1,3,3,3,1325/142,3839/960,4/4,specified
+test,singing,song:callmemaybe,singing\Spanish\ES_musicxml\0000_S1_G_CallMeMaybe_CG.musicxml,1,4,4,4,5292/397,3537/776,4/4,specified

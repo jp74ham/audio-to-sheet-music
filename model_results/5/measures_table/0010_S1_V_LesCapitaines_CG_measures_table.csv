@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:lescapitaines,singing\French\FR_musicxml\0010_S1_V_LesCapitaines_CG.musicxml,1,1,1,1,0,7536/521,4/4,specified
+test,singing,song:lescapitaines,singing\French\FR_musicxml\0010_S1_V_LesCapitaines_CG.musicxml,1,2,2,2,7536/521,3824/823,4/4,specified
+test,singing,song:lescapitaines,singing\French\FR_musicxml\0010_S1_V_LesCapitaines_CG.musicxml,1,3,3,3,10511/550,4/9,4/4,specified
+test,singing,song:lescapitaines,singing\French\FR_musicxml\0010_S1_V_LesCapitaines_CG.musicxml,1,4,4,4,10423/533,1846/749,4/4,specified

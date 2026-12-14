@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:여자이니까,singing\Korean\KO_musicxml\0005_S2_MVF_여자이니까_MVG.musicxml,1,1,1,1,0,8829/671,unmetered,unmetered

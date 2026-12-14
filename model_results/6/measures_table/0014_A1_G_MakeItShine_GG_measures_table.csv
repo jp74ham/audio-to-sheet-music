@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:makeitshine,singing\English\EN_musicxml\0014_A1_G_MakeItShine_GG.musicxml,1,1,1,1,0,398/77,4/4,specified
+test,singing,song:makeitshine,singing\English\EN_musicxml\0014_A1_G_MakeItShine_GG.musicxml,1,2,2,2,398/77,6997/838,4/4,specified
+test,singing,song:makeitshine,singing\English\EN_musicxml\0014_A1_G_MakeItShine_GG.musicxml,1,3,3,3,9517/704,289/848,4/4,specified
+test,singing,song:makeitshine,singing\English\EN_musicxml\0014_A1_G_MakeItShine_GG.musicxml,1,4,4,4,12113/874,8077/790,4/4,specified

@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:ecosdeamor,singing\Spanish\ES_musicxml\0003_S1_MVF_EcosDeAmor_FG.musicxml,1,1,1,1,0,5003/424,4/4,specified
+test,singing,song:ecosdeamor,singing\Spanish\ES_musicxml\0003_S1_MVF_EcosDeAmor_FG.musicxml,1,2,2,2,5003/424,429/823,4/4,specified
+test,singing,song:ecosdeamor,singing\Spanish\ES_musicxml\0003_S1_MVF_EcosDeAmor_FG.musicxml,1,3,3,3,6222/505,1297/322,4/4,specified
+test,singing,song:ecosdeamor,singing\Spanish\ES_musicxml\0003_S1_MVF_EcosDeAmor_FG.musicxml,1,4,4,4,12376/757,2409/716,4/4,specified

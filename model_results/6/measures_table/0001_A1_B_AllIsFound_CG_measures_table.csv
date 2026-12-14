@@ -1,0 +1,7 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:allisfound,singing\English\EN_musicxml\0001_A1_B_AllIsFound_CG.musicxml,1,1,1,1,0,1652/941,4/4,specified
+test,singing,song:allisfound,singing\English\EN_musicxml\0001_A1_B_AllIsFound_CG.musicxml,1,2,2,2,1652/941,1741/180,4/4,specified
+test,singing,song:allisfound,singing\English\EN_musicxml\0001_A1_B_AllIsFound_CG.musicxml,1,3,3,3,10525/921,707/464,4/4,specified
+test,singing,song:allisfound,singing\English\EN_musicxml\0001_A1_B_AllIsFound_CG.musicxml,1,4,4,4,5608/433,475/956,4/4,specified
+test,singing,song:allisfound,singing\English\EN_musicxml\0001_A1_B_AllIsFound_CG.musicxml,1,5,5,5,5339/397,95/717,4/4,specified
+test,singing,song:allisfound,singing\English\EN_musicxml\0001_A1_B_AllIsFound_CG.musicxml,1,6,6,6,4115/303,2079/923,4/4,specified

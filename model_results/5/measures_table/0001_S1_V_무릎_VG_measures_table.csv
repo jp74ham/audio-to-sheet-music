@@ -1,0 +1,4 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:무릎,singing\Korean\KO_musicxml\0001_S1_V_무릎_VG.musicxml,1,1,1,1,0,18667/381,unmetered,unmetered
+test,singing,song:무릎,singing\Korean\KO_musicxml\0001_S1_V_무릎_VG.musicxml,1,2,2,2,18667/381,1237/850,unmetered,unmetered
+test,singing,song:무릎,singing\Korean\KO_musicxml\0001_S1_V_무릎_VG.musicxml,1,3,3,3,47978/951,8262/929,unmetered,unmetered

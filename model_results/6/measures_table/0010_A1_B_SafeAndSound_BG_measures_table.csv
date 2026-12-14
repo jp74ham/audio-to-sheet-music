@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:safeandsound,singing\English\EN_musicxml\0010_A1_B_SafeAndSound_BG.musicxml,1,1,1,1,0,775/344,4/4,specified
+test,singing,song:safeandsound,singing\English\EN_musicxml\0010_A1_B_SafeAndSound_BG.musicxml,1,2,2,2,775/344,155/172,4/4,specified
+test,singing,song:safeandsound,singing\English\EN_musicxml\0010_A1_B_SafeAndSound_BG.musicxml,1,3,3,3,1085/344,11317/883,4/4,specified
+test,singing,song:safeandsound,singing\English\EN_musicxml\0010_A1_B_SafeAndSound_BG.musicxml,1,4,4,4,543/34,2132/835,4/4,specified

@@ -1,0 +1,4 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:godisagirl,singing\English\EN_musicxml\0004_A1_B_GodIsAGirl_BG.musicxml,1,1,1,1,0,9016/771,4/4,specified
+test,singing,song:godisagirl,singing\English\EN_musicxml\0004_A1_B_GodIsAGirl_BG.musicxml,1,2,2,2,9016/771,6505/551,4/4,specified
+test,singing,song:godisagirl,singing\English\EN_musicxml\0004_A1_B_GodIsAGirl_BG.musicxml,1,3,3,3,22536/959,926/331,4/4,specified

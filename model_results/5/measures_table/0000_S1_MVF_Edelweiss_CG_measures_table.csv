@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:edelweiss,singing\German\DE_musicxml\0000_S1_MVF_Edelweiss_CG.musicxml,1,1,1,1,0,12063/841,4/4,specified

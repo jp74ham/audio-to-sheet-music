@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:eltiempodeti,singing\Spanish\ES_musicxml\0006_S1_MVF_ElTiempodeti_MVG.musicxml,1,1,1,1,0,27262/799,4/4,specified
+test,singing,song:eltiempodeti,singing\Spanish\ES_musicxml\0006_S1_MVF_ElTiempodeti_MVG.musicxml,1,2,2,2,27262/799,3596/639,4/4,specified
+test,singing,song:eltiempodeti,singing\Spanish\ES_musicxml\0006_S1_MVF_ElTiempodeti_MVG.musicxml,1,3,3,3,34501/868,987/157,4/4,specified
+test,singing,song:eltiempodeti,singing\Spanish\ES_musicxml\0006_S1_MVF_ElTiempodeti_MVG.musicxml,1,4,4,4,29508/641,9547/583,4/4,specified

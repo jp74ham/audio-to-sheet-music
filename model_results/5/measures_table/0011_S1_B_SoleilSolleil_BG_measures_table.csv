@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:soleilsolleil,singing\French\FR_musicxml\0011_S1_B_SoleilSolleil_BG.musicxml,1,1,1,1,0,11917/851,4/4,specified

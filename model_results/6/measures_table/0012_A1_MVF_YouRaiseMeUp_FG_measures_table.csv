@@ -1,0 +1,4 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:youraisemeup,singing\English\EN_musicxml\0012_A1_MVF_YouRaiseMeUp_FG.musicxml,1,1,1,1,0,3452/403,4/4,specified
+test,singing,song:youraisemeup,singing\English\EN_musicxml\0012_A1_MVF_YouRaiseMeUp_FG.musicxml,1,2,2,2,3452/403,887/367,4/4,specified
+test,singing,song:youraisemeup,singing\English\EN_musicxml\0012_A1_MVF_YouRaiseMeUp_FG.musicxml,1,3,3,3,8863/807,10112/671,4/4,specified

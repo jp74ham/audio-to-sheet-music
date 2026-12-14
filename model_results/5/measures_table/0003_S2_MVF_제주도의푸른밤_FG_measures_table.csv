@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:제주도의푸른밤,singing\Korean\KO_musicxml\0003_S2_MVF_제주도의푸른밤_FG.musicxml,1,1,1,1,0,4628/577,unmetered,unmetered
+test,singing,song:제주도의푸른밤,singing\Korean\KO_musicxml\0003_S2_MVF_제주도의푸른밤_FG.musicxml,1,2,2,2,4628/577,9375/341,unmetered,unmetered

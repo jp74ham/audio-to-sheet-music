@@ -1,0 +1,7 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:τöσâ,singing\Chinese\ZH_musicxml\0007_A1_MVF_ΤöΣÂ_MVG.musicxml,1,1,1,1,0,643/247,4/4,specified
+test,singing,song:τöσâ,singing\Chinese\ZH_musicxml\0007_A1_MVF_ΤöΣÂ_MVG.musicxml,1,2,2,2,643/247,856/837,4/4,specified
+test,singing,song:τöσâ,singing\Chinese\ZH_musicxml\0007_A1_MVF_ΤöΣÂ_MVG.musicxml,1,3,3,3,1929/532,301/925,4/4,specified
+test,singing,song:τöσâ,singing\Chinese\ZH_musicxml\0007_A1_MVF_ΤöΣÂ_MVG.musicxml,1,4,4,4,3086/781,4798/853,4/4,specified
+test,singing,song:τöσâ,singing\Chinese\ZH_musicxml\0007_A1_MVF_ΤöΣÂ_MVG.musicxml,1,5,5,5,6598/689,43/185,4/4,specified
+test,singing,song:τöσâ,singing\Chinese\ZH_musicxml\0007_A1_MVF_ΤöΣÂ_MVG.musicxml,1,6,6,6,5228/533,3215/728,4/4,specified

@@ -325,11 +325,11 @@ def main():
                 events[key] = [a + b for a, b in zip(events[key], values)]
         if number % 100 == 0:
             print(f"Processed {number}/{len(test)} test recordings", file=sys.stderr, flush=True)
-        if not evaluated:
-            raise RuntimeError(
-                f"No test recordings evaluated for language selection "
-                f"'{args.language}'; skipped: {dict(skipped)}"
-            )
+    if not evaluated:
+        raise RuntimeError(
+            f"No test recordings evaluated for language selection "
+            f"'{args.language}'; skipped: {dict(skipped)}"
+        )
     report = {
         "checkpoint": str(args.checkpoint),
         "device": str(device),

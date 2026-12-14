@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:callmemaybe,singing\Spanish\ES_musicxml\0004_S1_MVF_CallMeMaybe_MVG.musicxml,1,1,1,1,0,14675/948,4/4,specified

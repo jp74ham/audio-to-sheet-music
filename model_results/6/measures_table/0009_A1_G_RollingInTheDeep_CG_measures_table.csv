@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:rollinginthedeep,singing\English\EN_musicxml\0009_A1_G_RollingInTheDeep_CG.musicxml,1,1,1,1,0,2013/124,4/4,specified

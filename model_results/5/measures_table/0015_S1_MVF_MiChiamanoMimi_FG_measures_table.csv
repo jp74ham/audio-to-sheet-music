@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:michiamanomimi,singing\Italian\IT_musicxml\0015_S1_MVF_MiChiamanoMimi_FG.musicxml,1,1,1,1,0,14645/504,4/4,specified

@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:τöσâ,singing\Chinese\ZH_musicxml\0009_A1_MVF_ΤöΣÂ_FG.musicxml,1,1,1,1,0,2557/595,4/4,specified
+test,singing,song:τöσâ,singing\Chinese\ZH_musicxml\0009_A1_MVF_ΤöΣÂ_FG.musicxml,1,2,2,2,2557/595,6878/647,4/4,specified

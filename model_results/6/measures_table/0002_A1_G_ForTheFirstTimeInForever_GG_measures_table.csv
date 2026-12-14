@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:forthefirsttimeinforever,singing\English\EN_musicxml\0002_A1_G_ForTheFirstTimeInForever_GG.musicxml,1,1,1,1,0,1609/259,4/4,specified
+test,singing,song:forthefirsttimeinforever,singing\English\EN_musicxml\0002_A1_G_ForTheFirstTimeInForever_GG.musicxml,1,2,2,2,1609/259,1609/427,4/4,specified

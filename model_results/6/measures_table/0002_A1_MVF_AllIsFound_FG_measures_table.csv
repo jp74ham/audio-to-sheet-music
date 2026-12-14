@@ -1,0 +1,4 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:allisfound,singing\English\EN_musicxml\0002_A1_MVF_AllIsFound_FG.musicxml,1,1,1,1,0,1916/797,4/4,specified
+test,singing,song:allisfound,singing\English\EN_musicxml\0002_A1_MVF_AllIsFound_FG.musicxml,1,2,2,2,1916/797,523/268,4/4,specified
+test,singing,song:allisfound,singing\English\EN_musicxml\0002_A1_MVF_AllIsFound_FG.musicxml,1,3,3,3,2095/481,3818/931,4/4,specified

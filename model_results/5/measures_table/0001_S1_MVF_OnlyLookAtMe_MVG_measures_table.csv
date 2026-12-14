@@ -1,0 +1,4 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:onlylookatme,singing\Korean\KO_musicxml\0001_S1_MVF_OnlyLookAtMe_MVG.musicxml,1,1,1,1,0,5632/441,unmetered,unmetered
+test,singing,song:onlylookatme,singing\Korean\KO_musicxml\0001_S1_MVF_OnlyLookAtMe_MVG.musicxml,1,2,2,2,5632/441,8192/441,unmetered,unmetered
+test,singing,song:onlylookatme,singing\Korean\KO_musicxml\0001_S1_MVF_OnlyLookAtMe_MVG.musicxml,1,3,3,3,1536/49,2833/589,unmetered,unmetered

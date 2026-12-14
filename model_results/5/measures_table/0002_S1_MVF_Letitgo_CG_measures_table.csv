@@ -1,0 +1,7 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:letitgo,singing\Spanish\ES_musicxml\0002_S1_MVF_Letitgo_CG.musicxml,1,1,1,1,0,6452/483,4/4,specified
+test,singing,song:letitgo,singing\Spanish\ES_musicxml\0002_S1_MVF_Letitgo_CG.musicxml,1,2,2,2,6452/483,1482/751,4/4,specified
+test,singing,song:letitgo,singing\Spanish\ES_musicxml\0002_S1_MVF_Letitgo_CG.musicxml,1,3,3,3,14289/932,9610/931,4/4,specified
+test,singing,song:letitgo,singing\Spanish\ES_musicxml\0002_S1_MVF_Letitgo_CG.musicxml,1,4,4,4,13930/543,1955/729,4/4,specified
+test,singing,song:letitgo,singing\Spanish\ES_musicxml\0002_S1_MVF_Letitgo_CG.musicxml,1,5,5,5,4307/152,4307/640,4/4,specified
+test,singing,song:letitgo,singing\Spanish\ES_musicxml\0002_S1_MVF_Letitgo_CG.musicxml,1,6,6,6,1613/46,4307/640,4/4,specified

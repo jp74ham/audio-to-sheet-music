@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:weilmeinherzdichniemehrvergisst,singing\German\DE_musicxml\0003_S1_P_WeilMeinHerzDichNieMehrVergisst_CG.musicxml,1,1,1,1,0,2773/192,4/4,specified
+test,singing,song:weilmeinherzdichniemehrvergisst,singing\German\DE_musicxml\0003_S1_P_WeilMeinHerzDichNieMehrVergisst_CG.musicxml,1,2,2,2,2773/192,2279/923,4/4,specified
+test,singing,song:weilmeinherzdichniemehrvergisst,singing\German\DE_musicxml\0003_S1_P_WeilMeinHerzDichNieMehrVergisst_CG.musicxml,1,3,3,3,6714/397,161/680,4/4,specified
+test,singing,song:weilmeinherzdichniemehrvergisst,singing\German\DE_musicxml\0003_S1_P_WeilMeinHerzDichNieMehrVergisst_CG.musicxml,1,4,4,4,15348/895,5063/792,4/4,specified

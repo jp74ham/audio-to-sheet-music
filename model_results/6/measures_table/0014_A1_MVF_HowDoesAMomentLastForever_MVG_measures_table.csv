@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:howdoesamomentlastforever,singing\English\EN_musicxml\0014_A1_MVF_HowDoesAMomentLastForever_MVG.musicxml,1,1,1,1,0,1044/275,4/4,specified
+test,singing,song:howdoesamomentlastforever,singing\English\EN_musicxml\0014_A1_MVF_HowDoesAMomentLastForever_MVG.musicxml,1,2,2,2,1044/275,10473/872,4/4,specified

@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:letitgo,singing\English\EN_musicxml\0007_A1_MVF_LetItGo_FG.musicxml,1,1,1,1,0,8714/959,4/4,specified
+test,singing,song:letitgo,singing\English\EN_musicxml\0007_A1_MVF_LetItGo_FG.musicxml,1,2,2,2,8714/959,4182/955,4/4,specified
+test,singing,song:letitgo,singing\English\EN_musicxml\0007_A1_MVF_LetItGo_FG.musicxml,1,3,3,3,10961/814,1311/958,4/4,specified
+test,singing,song:letitgo,singing\English\EN_musicxml\0007_A1_MVF_LetItGo_FG.musicxml,1,4,4,4,13677/922,2251/697,4/4,specified

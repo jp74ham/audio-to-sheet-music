@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:innocence,singing\English\EN_musicxml\0005_A1_B_Innocence_BG.musicxml,1,1,1,1,0,7993/412,4/4,specified

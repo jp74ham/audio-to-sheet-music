@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:werbinich,singing\German\DE_musicxml\0003_S1_MVF_WerBinIch_MVG.musicxml,1,1,1,1,0,1491/211,4/4,specified
+test,singing,song:werbinich,singing\German\DE_musicxml\0003_S1_MVF_WerBinIch_MVG.musicxml,1,2,2,2,1491/211,6784/933,4/4,specified

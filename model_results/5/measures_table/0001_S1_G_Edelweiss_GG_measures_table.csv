@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:edelweiss,singing\German\DE_musicxml\0001_S1_G_Edelweiss_GG.musicxml,1,1,1,1,0,4268/937,4/4,specified
+test,singing,song:edelweiss,singing\German\DE_musicxml\0001_S1_G_Edelweiss_GG.musicxml,1,2,2,2,4268/937,9799/791,4/4,specified

@@ -1,0 +1,4 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:whosays,singing\English\EN_musicxml\0006_A1_B_WhoSays_CG.musicxml,1,1,1,1,0,3257/721,4/4,specified
+test,singing,song:whosays,singing\English\EN_musicxml\0006_A1_B_WhoSays_CG.musicxml,1,2,2,2,3257/721,587/316,4/4,specified
+test,singing,song:whosays,singing\English\EN_musicxml\0006_A1_B_WhoSays_CG.musicxml,1,3,3,3,6088/955,2048/315,4/4,specified

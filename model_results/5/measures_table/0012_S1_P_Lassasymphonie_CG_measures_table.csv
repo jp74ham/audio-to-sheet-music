@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:lassasymphonie,singing\French\FR_musicxml\0012_S1_P_Lassasymphonie_CG.musicxml,1,1,1,1,0,18866/879,4/4,specified

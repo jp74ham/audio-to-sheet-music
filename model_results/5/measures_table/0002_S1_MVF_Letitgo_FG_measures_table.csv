@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:letitgo,singing\Spanish\ES_musicxml\0002_S1_MVF_Letitgo_FG.musicxml,1,1,1,1,0,739/244,4/4,specified
+test,singing,song:letitgo,singing\Spanish\ES_musicxml\0002_S1_MVF_Letitgo_FG.musicxml,1,2,2,2,739/244,9243/629,4/4,specified

@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:φσèáσöμûτòö,singing\Chinese\ZH_musicxml\0004_A1_MVF_ΦΣèáσÖµÛτòö_FG.musicxml,1,1,1,1,0,3507/251,4/4,specified

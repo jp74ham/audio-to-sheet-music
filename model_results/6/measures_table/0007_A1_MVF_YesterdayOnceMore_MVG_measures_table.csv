@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:yesterdayoncemore,singing\English\EN_musicxml\0007_A1_MVF_YesterdayOnceMore_MVG.musicxml,1,1,1,1,0,2382/797,4/4,specified
+test,singing,song:yesterdayoncemore,singing\English\EN_musicxml\0007_A1_MVF_YesterdayOnceMore_MVG.musicxml,1,2,2,2,2382/797,10711/748,4/4,specified

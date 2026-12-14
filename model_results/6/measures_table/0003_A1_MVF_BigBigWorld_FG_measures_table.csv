@@ -1,0 +1,3 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:bigbigworld,singing\English\EN_musicxml\0003_A1_MVF_BigBigWorld_FG.musicxml,1,1,1,1,0,4803/868,4/4,specified
+test,singing,song:bigbigworld,singing\English\EN_musicxml\0003_A1_MVF_BigBigWorld_FG.musicxml,1,2,2,2,4803/868,4169/516,4/4,specified

@@ -1,0 +1,4 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:tellmethatyouloveme,singing\English\EN_musicxml\0006_A1_P_TellMeThatYouLoveMe_PG.musicxml,1,1,1,1,0,1024/189,4/4,specified
+test,singing,song:tellmethatyouloveme,singing\English\EN_musicxml\0006_A1_P_TellMeThatYouLoveMe_PG.musicxml,1,2,2,2,1024/189,10169/934,4/4,specified
+test,singing,song:tellmethatyouloveme,singing\English\EN_musicxml\0006_A1_P_TellMeThatYouLoveMe_PG.musicxml,1,3,3,3,587/36,1024/567,4/4,specified

@@ -1,0 +1,2 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:myheartwillgoon,singing\English\EN_musicxml\0002_A1_V_MyHeartWillGoOn_VG.musicxml,1,1,1,1,0,3631/236,4/4,specified

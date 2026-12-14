@@ -1,0 +1,5 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:다가와,singing\Korean\KO_musicxml\0005_S2_V_다가와_VG.musicxml,1,1,1,1,0,3082/343,unmetered,unmetered
+test,singing,song:다가와,singing\Korean\KO_musicxml\0005_S2_V_다가와_VG.musicxml,1,2,2,2,3082/343,5401/744,unmetered,unmetered
+test,singing,song:다가와,singing\Korean\KO_musicxml\0005_S2_V_다가와_VG.musicxml,1,3,3,3,14929/919,4857/938,unmetered,unmetered
+test,singing,song:다가와,singing\Korean\KO_musicxml\0005_S2_V_다가와_VG.musicxml,1,4,4,4,19859/927,2309/332,unmetered,unmetered

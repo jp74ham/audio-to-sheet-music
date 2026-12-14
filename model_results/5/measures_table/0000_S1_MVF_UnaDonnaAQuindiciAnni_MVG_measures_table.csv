@@ -1,0 +1,4 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:unadonnaaquindicianni,singing\Italian\IT_musicxml\0000_S1_MVF_UnaDonnaAQuindiciAnni_MVG.musicxml,1,1,1,1,0,9263/954,4/4,specified
+test,singing,song:unadonnaaquindicianni,singing\Italian\IT_musicxml\0000_S1_MVF_UnaDonnaAQuindiciAnni_MVG.musicxml,1,2,2,2,9263/954,773/129,4/4,specified
+test,singing,song:unadonnaaquindicianni,singing\Italian\IT_musicxml\0000_S1_MVF_UnaDonnaAQuindiciAnni_MVG.musicxml,1,3,3,3,9060/577,687/41,4/4,specified

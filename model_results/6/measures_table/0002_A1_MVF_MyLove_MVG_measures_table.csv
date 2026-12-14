@@ -1,0 +1,6 @@
+split,dataset,piece_id,source_score,part,playback_measure,source_measure,measure_label,onset_beats_exact,dur_beats_exact,time_signature,meter_status
+test,singing,song:mylove,singing\English\EN_musicxml\0002_A1_MVF_MyLove_MVG.musicxml,1,1,1,1,0,251/46,4/4,specified
+test,singing,song:mylove,singing\English\EN_musicxml\0002_A1_MVF_MyLove_MVG.musicxml,1,2,2,2,251/46,3722/703,4/4,specified
+test,singing,song:mylove,singing\English\EN_musicxml\0002_A1_MVF_MyLove_MVG.musicxml,1,3,3,3,5483/510,2263/544,4/4,specified
+test,singing,song:mylove,singing\English\EN_musicxml\0002_A1_MVF_MyLove_MVG.musicxml,1,4,4,4,9707/651,3318/853,4/4,specified
+test,singing,song:mylove,singing\English\EN_musicxml\0002_A1_MVF_MyLove_MVG.musicxml,1,5,5,5,15943/848,906/215,4/4,specified
