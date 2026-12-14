@@ -1,6 +1,9 @@
 """Evaluate a trained checkpoint on complete test recordings.
 
 Run: python evaluate_test.py checkpoints_train_val/best.pt --root Dataset
+python evaluate_test.py checkpoints_train_val/best.pt --root .\Dataset --language non-english --output .\test_non_english_report.json --csv-output .\test_non_english_metrics.csv
+python evaluate_test.py checkpoints_train_val/best.pt --root .\Dataset --language english --output .\test_english_report.json --csv-output .\test_english_metrics.csv
+
 """
 
 import argparse
@@ -33,6 +36,10 @@ def read_csv(path, required):
 def recording_key(path):
     return path.replace("\\", "/").strip()
 
+# Identify English recordings using the language directory in the WAV path.
+def is_english_recording(wav):
+    normalized = "/" + recording_key(wav).strip("/").lower() + "/"
+    return "/singing/english/en_wavs/" in normalized
 
 # Select test WAVs from the manifest and verify the target index agrees.
 # Return their paths and an index of all available target rows.
@@ -147,7 +154,8 @@ def write_results_table(path, report):
     with path.open("x", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
         writer.writeheader()
-        for key in ("checkpoint", "device", "test_recordings", "evaluated_recordings",
+        for key in ("checkpoint", "device", "language_selection",
+            "test_recordings", "evaluated_recordings",
                     "frames", "labelled_frames", "mean_recording_loss",
                     "measure_eligible_recordings", "event_tolerance_frames"):
             writer.writerow({"metric": key, "value": report[key]})
@@ -234,7 +242,7 @@ def evaluate_recording(model, row, root, targets_root, swift_roots, device, chun
     return result, None
 
 
-# Load the checkpoint, evaluate usable validation recordings, and write reports.
+# Load the checkpoint, evaluate usable test recordings, and write reports.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
@@ -242,6 +250,12 @@ def main():
     parser.add_argument("--targets", type=Path, help="default: <root>/targets")
     parser.add_argument("--swift-root", type=Path, action="append", default=[])
     parser.add_argument("--chunk-frames", type=int, default=512)
+    parser.add_argument(
+    "--language",
+    choices=("non-english", "english", "all"),
+    default="non-english",
+    help="test recordings to evaluate (default: non-english)",
+)
     parser.add_argument("--output", type=Path, help="write the JSON report to a new file")
     parser.add_argument("--csv-output", type=Path, default=Path("test_metrics.csv"),
                     help="results table path (default: test_metrics.csv)")
@@ -255,6 +269,23 @@ def main():
             raise FileExistsError(f"Output already exists: {path}")
     targets = args.targets or args.root / "targets"
     test, index = test_rows(args.root, targets)
+
+    # Filter the test set by singing language.
+    if args.language == "non-english":
+        test = [wav for wav in test if not is_english_recording(wav)]
+    elif args.language == "english":
+        test = [wav for wav in test if is_english_recording(wav)]
+
+    if not test:
+        raise RuntimeError(
+            f"No test recordings found for language selection: {args.language}"
+        )
+
+    print(
+        f"Evaluating {len(test)} {args.language} test recordings",
+        file=sys.stderr,
+        flush=True,
+    )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=True)
     model = TranscriptionModel().to(device)
@@ -294,11 +325,17 @@ def main():
                 events[key] = [a + b for a, b in zip(events[key], values)]
         if number % 100 == 0:
             print(f"Processed {number}/{len(test)} test recordings", file=sys.stderr, flush=True)
-    if not evaluated:
-        raise RuntimeError(f"No validation recordings evaluated; skipped: {dict(skipped)}")
+        if not evaluated:
+            raise RuntimeError(
+                f"No test recordings evaluated for language selection "
+                f"'{args.language}'; skipped: {dict(skipped)}"
+            )
     report = {
-        "checkpoint": str(args.checkpoint), "device": str(device),
-        "test_recordings": len(test), "evaluated_recordings": evaluated,
+        "checkpoint": str(args.checkpoint),
+        "device": str(device),
+        "language_selection": args.language,
+        "test_recordings": len(test),
+        "evaluated_recordings": evaluated,
         "evaluated_by_dataset": dict(by_dataset),
         "skipped_recordings": dict(skipped), "skipped_examples": samples,
         "frames": frames, "labelled_frames": labelled,
