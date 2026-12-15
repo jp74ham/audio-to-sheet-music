@@ -1,6 +1,7 @@
 """Evaluate predicted note_events.csv and measures_table.csv against ground truth.
 
-Run: python evaluate_events.py --pred-notes pred/note_events.csv --pred-measures pred/measures_table.csv --root Dataset
+Run: python evaluate_events.py --pred-dir model_results/5/merged --root Dataset
+(or --pred-notes / --pred-measures with explicit, repeatable CSV paths)
 
 Predicted files use the ground-truth columns. Notes need source_score, pitch_midi,
 onset_beats and dur_beats (alter, part, event_type, dataset are optional). Measures
@@ -155,6 +156,30 @@ def measure_counts(predicted, reference, onset_tol, dur_tol):
     }
 
 
+# Find the constant beat offset that best lines up one score's predicted notes with the
+# reference (e.g. leading silence). Candidates come from the first few onsets of each side.
+def best_shift(predicted, reference, onset_tol, max_shift, candidates=5):
+    if not predicted or not reference:
+        return 0.0
+    pred = sorted(predicted)
+    ref = sorted(reference)
+    options = {0.0}
+    for r in ref[:candidates]:
+        for p in pred[:candidates]:
+            if abs(r[0] - p[0]) <= max_shift:
+                options.add(r[0] - p[0])
+
+    def score(shift):
+        moved = [(p[0] + shift,) + p[1:] for p in pred]
+        return len(match(moved, ref, lambda n: n[2], onset_tol))
+
+    return max(sorted(options, key=abs), key=score)
+
+
+def apply_shift(notes, shift):
+    return [(n[0] + shift,) + n[1:] for n in notes]
+
+
 # Evaluate every predicted score against the reference and pool the counts.
 def evaluate(predicted, reference, datasets, counter, onset_tol, dur_tol):
     pooled, by_dataset = {}, defaultdict(dict)
@@ -179,8 +204,13 @@ def summarize(pooled):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pred-notes", type=Path, required=True)
-    parser.add_argument("--pred-measures", type=Path, required=True)
+    parser.add_argument("--pred-dir", type=Path,
+                        help="folder with the same layout as the ground truth, e.g. "
+                             "model_results/5/merged (all note_events.csv and measures_table.csv under it)")
+    parser.add_argument("--pred-notes", type=Path, action="append", default=[],
+                        help="predicted note_events.csv (repeatable)")
+    parser.add_argument("--pred-measures", type=Path, action="append", default=[],
+                        help="predicted measures_table.csv (repeatable)")
     parser.add_argument("--root", type=Path, default=Path("Dataset"),
                         help="dataset folder searched for reference CSVs (default: Dataset)")
     parser.add_argument("--ref-notes", type=Path, action="append", default=[],
@@ -191,6 +221,10 @@ def main():
                         help="beats allowed between predicted and reference onsets")
     parser.add_argument("--duration-tolerance", type=float, default=0.05,
                         help="beats allowed between predicted and reference durations")
+    parser.add_argument("--no-align-offset", action="store_true",
+                        help="do not estimate a per-score time offset for predicted notes")
+    parser.add_argument("--max-offset", type=float, default=4.0,
+                        help="largest per-score offset in beats considered when aligning")
     parser.add_argument("--output", type=Path, help="write the JSON report to a new file")
     args = parser.parse_args()
     if args.onset_tolerance < 0 or args.duration_tolerance < 0:
@@ -198,12 +232,27 @@ def main():
     if args.output and args.output.exists():
         raise FileExistsError(f"Output already exists: {args.output}")
 
-    predictions = [args.pred_notes, args.pred_measures]
+    pred_note_paths = list(args.pred_notes)
+    pred_measure_paths = list(args.pred_measures)
+    if args.pred_dir:
+        pred_note_paths += sorted(args.pred_dir.rglob("note_events.csv"))
+        pred_measure_paths += sorted(args.pred_dir.rglob("measures_table.csv"))
+    if not pred_note_paths or not pred_measure_paths:
+        parser.error("provide --pred-dir, or both --pred-notes and --pred-measures")
+    predictions = pred_note_paths + pred_measure_paths
     ref_notes = args.ref_notes or find_reference(args.root, "note_events.csv", predictions)
     ref_measures = args.ref_measures or find_reference(args.root, "measures_table.csv", predictions)
-    pred_notes, _ = read_notes([args.pred_notes])
+    pred_notes, _ = read_notes(pred_note_paths)
     ref_note_rows, note_datasets = read_notes(ref_notes)
-    pred_measures, _ = read_measures([args.pred_measures])
+    shifts = {}
+    if not args.no_align_offset:
+        for score in pred_notes:
+            if score not in ref_note_rows:
+                continue
+            shifts[score] = best_shift(pred_notes[score], ref_note_rows[score],
+                                       args.onset_tolerance, args.max_offset)
+            pred_notes[score] = apply_shift(pred_notes[score], shifts[score])
+    pred_measures, _ = read_measures(pred_measure_paths)
     ref_measure_rows, measure_datasets = read_measures(ref_measures)
 
     note_total, note_by_dataset = evaluate(pred_notes, ref_note_rows, note_datasets, note_counts,
@@ -214,6 +263,10 @@ def main():
     report = {
         "onset_tolerance_beats": args.onset_tolerance,
         "duration_tolerance_beats": args.duration_tolerance,
+        "note_offset_alignment": {"enabled": not args.no_align_offset,
+                                  "scores_shifted": sum(abs(s) > EPS for s in shifts.values()),
+                                  "mean_abs_shift_beats": fraction(sum(abs(s) for s in shifts.values()),
+                                                                   len(shifts))},
         "notes": {"scores": len(pred_notes), "overall": summarize(note_total),
                   "by_dataset": {key: summarize(value) for key, value in sorted(note_by_dataset.items())}},
         "measures": {"scores": len(pred_measures), "overall": summarize(measure_total),

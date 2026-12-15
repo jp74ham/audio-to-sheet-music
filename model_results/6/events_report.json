@@ -1,0 +1,125 @@
+{
+  "onset_tolerance_beats": 0.125,
+  "duration_tolerance_beats": 0.05,
+  "note_offset_alignment": {
+    "enabled": true,
+    "scores_shifted": 796,
+    "mean_abs_shift_beats": 0.1395135752988048
+  },
+  "notes": {
+    "scores": 1255,
+    "overall": {
+      "onset": {
+        "matched": 8746,
+        "predicted": 21717,
+        "reference": 21645,
+        "precision": 0.4027259750425934,
+        "recall": 0.40406560406560404,
+        "f1": 0.40339467736728013
+      },
+      "onset_duration": {
+        "matched": 2827,
+        "predicted": 21717,
+        "reference": 21645,
+        "precision": 0.13017451765897683,
+        "recall": 0.1306075306075306,
+        "f1": 0.13039066463723997
+      },
+      "matched_duration": {
+        "correct": 2827,
+        "total": 8746,
+        "value": 0.3232334781614452
+      },
+      "matched_alter": {
+        "correct": 8629,
+        "total": 8746,
+        "value": 0.9866224559798765
+      }
+    },
+    "by_dataset": {
+      "singing": {
+        "onset": {
+          "matched": 8746,
+          "predicted": 21717,
+          "reference": 21645,
+          "precision": 0.4027259750425934,
+          "recall": 0.40406560406560404,
+          "f1": 0.40339467736728013
+        },
+        "onset_duration": {
+          "matched": 2827,
+          "predicted": 21717,
+          "reference": 21645,
+          "precision": 0.13017451765897683,
+          "recall": 0.1306075306075306,
+          "f1": 0.13039066463723997
+        },
+        "matched_duration": {
+          "correct": 2827,
+          "total": 8746,
+          "value": 0.3232334781614452
+        },
+        "matched_alter": {
+          "correct": 8629,
+          "total": 8746,
+          "value": 0.9866224559798765
+        }
+      }
+    }
+  },
+  "measures": {
+    "scores": 1255,
+    "overall": {
+      "start": {
+        "matched": 1323,
+        "predicted": 2165,
+        "reference": 6347,
+        "precision": 0.6110854503464204,
+        "recall": 0.20844493461477864,
+        "f1": 0.31085526315789475
+      },
+      "matched_duration": {
+        "correct": 9,
+        "total": 1323,
+        "value": 0.006802721088435374
+      },
+      "matched_time_signature": {
+        "correct": 1323,
+        "total": 1323,
+        "value": 1.0
+      },
+      "exact_measure_count": {
+        "correct": 24,
+        "total": 1255,
+        "value": 0.019123505976095617
+      }
+    },
+    "by_dataset": {
+      "singing": {
+        "start": {
+          "matched": 1323,
+          "predicted": 2165,
+          "reference": 6347,
+          "precision": 0.6110854503464204,
+          "recall": 0.20844493461477864,
+          "f1": 0.31085526315789475
+        },
+        "matched_duration": {
+          "correct": 9,
+          "total": 1323,
+          "value": 0.006802721088435374
+        },
+        "matched_time_signature": {
+          "correct": 1323,
+          "total": 1323,
+          "value": 1.0
+        },
+        "exact_measure_count": {
+          "correct": 24,
+          "total": 1255,
+          "value": 0.019123505976095617
+        }
+      }
+    }
+  }
+}

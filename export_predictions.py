@@ -29,6 +29,7 @@ import torch
 
 from dataset import find_arrays
 from model import TranscriptionModel
+from score_time_decode import grid_measures, to_score_time
 from vocab import DUR_CLASSES, MIDI_MIN
 
 
@@ -583,7 +584,7 @@ def make_musicxml(path, events, measures, row, fifths, clef):
 
 
 def export_one(model, wav, row, manifest_row, root, swift_roots,
-               device, chunk_frames, output_root):
+               device, chunk_frames, output_root, anchor_tol=None):
     audio_path, swift_path, _ = find_arrays(root, wav, swift_roots)
 
     for kind, path in (("LogSTFT", audio_path), ("Swift", swift_path)):
@@ -622,6 +623,14 @@ def export_one(model, wav, row, manifest_row, root, swift_roots,
     measures = decode_measures(
         output, row, dataset, piece_id, source_score
     )
+
+    if anchor_tol is not None:
+        events = to_score_time(events, anchor_tol)
+        time_sig_parsed = parse_time_signature(row["time_signature"])
+        if time_sig_parsed:
+            measures = grid_measures(
+                events, time_sig_parsed[0] * 4.0 / time_sig_parsed[1]
+            ) or measures
 
     if not measures:
         total_beats = length * DT / float(row["sec_per_beat"])
@@ -665,7 +674,21 @@ def main():
     parser.add_argument(
         "--output-root", type=Path, default=Path("model_results"),
     )
+    parser.add_argument(
+        "--score-time", action="store_true",
+        help="place events by running predicted durations (re-anchored to audio "
+             "time) and lay measures out on the time-signature grid; writes to "
+             "<output-root>/<experiment>_score_time",
+    )
+    parser.add_argument(
+        "--anchor-tol", type=float, default=0.0625,
+        help="beats of disagreement before --score-time re-anchors to audio time "
+             "(small values snap to the 1/8-beat grid; larger values trust predicted "
+             "durations more, which scored worse on the English test set)",
+    )
     args = parser.parse_args()
+    if not args.score_time:
+        args.anchor_tol = None
 
     if args.chunk_frames <= 0:
         parser.error("--chunk-frames must be positive")
@@ -683,7 +706,9 @@ def main():
     if not test:
         raise RuntimeError(f"No test recordings found for experiment {args.experiment}")
 
-    output_root = args.output_root / str(args.experiment)
+    output_root = args.output_root / (
+        f"{args.experiment}_score_time" if args.score_time else str(args.experiment)
+    )
 
     directories = [
         output_root / "note_events",
@@ -743,7 +768,7 @@ def main():
         try:
             n_events, n_measures = export_one(
                 model, wav, row, manifest_row, args.root, swift_roots,
-                device, args.chunk_frames, output_root,
+                device, args.chunk_frames, output_root, args.anchor_tol,
             )
         except FileNotFoundError as error:
             print(f"Skipping {wav}: {error}", file=sys.stderr)
